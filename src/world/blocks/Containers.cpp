@@ -8,6 +8,7 @@
 #include "world/Shapes.hpp"
 #include "world/entity/ItemEntity.hpp"
 #include "world/inventory/AnvilMenu.hpp"
+#include "world/inventory/WorkstationMenus.hpp"
 #include "world/inventory/EnchantmentMenu.hpp"
 #include "world/inventory/Menu.hpp"
 #include "world/item/Components.hpp"
@@ -308,6 +309,23 @@ bool EnchantingTableBlock::useWithoutItem(Level& level, const BlockPos& pos, int
 
 bool AnvilBlock::useWithoutItem(Level& level, const BlockPos& pos, int, Player& player) const {
 	Menus::openAnvil(player, level, pos);
+	return true;
+}
+
+// ===== Workstations =====
+
+bool StonecutterBlock::useWithoutItem(Level& level, const BlockPos& pos, int, Player& player) const {
+	Menus::openStonecutter(player, level, pos);
+	return true;
+}
+
+bool SmithingTableBlock::useWithoutItem(Level& level, const BlockPos& pos, int, Player& player) const {
+	Menus::openSmithing(player, level, pos);
+	return true;
+}
+
+bool GrindstoneBlock::useWithoutItem(Level& level, const BlockPos& pos, int, Player& player) const {
+	Menus::openGrindstone(player, level, pos);
 	return true;
 }
 

@@ -133,6 +133,29 @@ class AnvilBlock : public RedstoneBehavior {
 	bool useWithoutItem(Level& level, const BlockPos& pos, int state, Player& player) const override;
 };
 
+// StonecutterBlock, SmithingTableBlock: their menu
+class StonecutterBlock : public RedstoneBehavior {
+  public:
+	using RedstoneBehavior::RedstoneBehavior;
+	bool useWithoutItem(Level& level, const BlockPos& pos, int state, Player& player) const override;
+};
+class SmithingTableBlock : public RedstoneBehavior {
+  public:
+	using RedstoneBehavior::RedstoneBehavior;
+	bool useWithoutItem(Level& level, const BlockPos& pos, int state, Player& player) const override;
+};
+// GrindstoneBlock: placed like a lever (floor, wall or ceiling) but needs nothing to hold it, and gives no signal
+class GrindstoneBlock : public FaceAttachedBlock {
+  public:
+	using FaceAttachedBlock::FaceAttachedBlock;
+	bool canSurvive(Level&, const BlockPos&, int) const override { return true; }
+	int	 updateShape(Level&, const BlockPos&, int state, Direction, const BlockPos&, int) const override { return state; }
+	bool isSignalSource(int) const override { return false; }
+	int	 getSignal(Level&, const BlockPos&, int, Direction) const override { return 0; }
+	int	 getDirectSignal(Level&, const BlockPos&, int, Direction) const override { return 0; }
+	bool useWithoutItem(Level& level, const BlockPos& pos, int state, Player& player) const override;
+};
+
 // The components a container's block entity gives the item it drops (custom_name, container), and the ones it takes
 // from the item placed (BlockEntity.collectComponents / applyComponentsFromItemStack)
 namespace ContainerItems {

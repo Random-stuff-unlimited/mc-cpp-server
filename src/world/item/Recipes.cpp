@@ -8,7 +8,9 @@
 
 #include <algorithm>
 #include <fstream>
+#include <functional>
 #include <map>
+#include <set>
 #include <stdexcept>
 #include <unordered_map>
 
@@ -186,8 +188,21 @@ namespace {
 			recipe->type   = RecipeType::Stonecutting;
 			recipe->input  = readIngredient(value.at("ingredient"), gameData);
 			recipe->result = readResult(value.at("result"), gameData);
-		} else if (type.rfind("minecraft:smithing_", 0) == 0) {
-			recipe->type = RecipeType::Smithing; // Not ported yet
+		} else if (type == "minecraft:smithing_transform" || type == "minecraft:smithing_trim") {
+			recipe->type = RecipeType::Smithing;
+			recipe->kind = type == "minecraft:smithing_trim" ? Recipe::Kind::SmithingTrim : Recipe::Kind::SmithingTransform;
+			// Optional<Ingredient> template and addition (absent: the slot may hold anything), a required base
+			if (value.contains("template")) {
+				recipe->smithingTemplate = readIngredient(value.at("template"), gameData);
+				recipe->anyTemplate		 = false;
+			}
+			recipe->smithingBase = readIngredient(value.at("base"), gameData);
+			if (value.contains("addition")) {
+				recipe->smithingAddition = readIngredient(value.at("addition"), gameData);
+				recipe->anyAddition		 = false;
+			}
+			if (recipe->kind == Recipe::Kind::SmithingTrim) recipe->trimPattern = withNamespace(value.at("pattern").get<std::string>());
+			else recipe->result = readResult(value.at("result"), gameData);
 		} else if (type.rfind("minecraft:crafting_", 0) != 0) {
 			throw std::runtime_error("unknown recipe type " + type);
 		} // The special crafting recipes (fireworks, map cloning...) aren't ported yet: they never match
@@ -341,6 +356,8 @@ namespace {
 				stackSlot(out, recipe.result);
 				itemSlot(out, item("minecraft:stonecutter"));
 				break;
+			case Recipe::Kind::SmithingTransform: // No book for the smithing table
+			case Recipe::Kind::SmithingTrim:
 			case Recipe::Kind::Other:
 				return std::nullopt;
 			}
@@ -448,6 +465,52 @@ void RecipeManager::load(const std::filesystem::path& extracted, const std::file
 	}
 	itemTags.clear();
 	buildDisplays(gameData);
+}
+
+void RecipeManager::writeUpdateRecipes(Buffer& out, const GameData& gameData) const {
+	DisplayWriter writer{gameData};
+	// RecipeManager.getSynchronizedItemProperties: RecipePropertySet by key, the items of every recipe's ingredient
+	auto collect = [&](RecipeType type, const std::function<const Ingredient*(const Recipe&)>& ingredient) {
+		std::set<int> items;
+		for (const Recipe* recipe : byType(type)) {
+			if (const Ingredient* found = ingredient(*recipe)) items.insert(found->items.begin(), found->items.end());
+		}
+		return items;
+	};
+	auto input = [](const Recipe& recipe) -> const Ingredient* { return &recipe.input; };
+	std::vector<std::pair<const char*, std::set<int>>> sets = {
+			{"minecraft:smithing_base", collect(RecipeType::Smithing, [](const Recipe& r) -> const Ingredient* { return &r.smithingBase; })},
+			{"minecraft:smithing_template",
+			 collect(RecipeType::Smithing, [](const Recipe& r) -> const Ingredient* { return r.anyTemplate ? nullptr : &r.smithingTemplate; })},
+			{"minecraft:smithing_addition",
+			 collect(RecipeType::Smithing, [](const Recipe& r) -> const Ingredient* { return r.anyAddition ? nullptr : &r.smithingAddition; })},
+			{"minecraft:furnace_input", collect(RecipeType::Smelting, input)},
+			{"minecraft:blast_furnace_input", collect(RecipeType::Blasting, input)},
+			{"minecraft:smoker_input", collect(RecipeType::Smoking, input)},
+			{"minecraft:campfire_input", collect(RecipeType::CampfireCooking, input)},
+	};
+	out.writeVarInt(static_cast<int32_t>(sets.size()));
+	for (const auto& [key, items] : sets) {
+		out.writeString(key);
+		out.writeVarInt(static_cast<int32_t>(items.size()));
+		for (int item : items) out.writeVarInt(item);
+	}
+	// SelectableRecipe.SingleInputSet: each recipe's ingredient and what the button shows (the result)
+	const std::vector<const Recipe*>& stonecutting = byType(RecipeType::Stonecutting);
+	out.writeVarInt(static_cast<int32_t>(stonecutting.size()));
+	for (const Recipe* recipe : stonecutting) {
+		writer.contents(out, recipe->input);
+		writer.stackSlot(out, recipe->result);
+	}
+}
+
+std::vector<const Recipe*> RecipeManager::stonecutterRecipesFor(const ItemStack& input) const {
+	std::vector<const Recipe*> found;
+	if (input.isEmpty()) return found;
+	for (const Recipe* recipe : byType(RecipeType::Stonecutting)) {
+		if (recipe->input.test(input)) found.push_back(recipe);
+	}
+	return found;
 }
 
 const Recipe* RecipeManager::byId(const std::string& id) const {

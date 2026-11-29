@@ -2,6 +2,10 @@
 #include "Test.hpp"
 #include "player.hpp"
 #include "world/inventory/Menu.hpp"
+#include "world/inventory/WorkstationMenus.hpp"
+#include "world/item/Components.hpp"
+#include "world/item/Enchantments.hpp"
+#include "world/item/Recipes.hpp"
 
 namespace {
 	constexpr int Y = LevelFixture::SURFACE + 1; // First air layer, on grass
@@ -168,4 +172,84 @@ TEST(container_crafting_table) {
 	CHECK(Menus::current(*player, *f.level).stillValid());
 	f.set(0, Y, 0, "minecraft:air");
 	CHECK(!Menus::current(*player, *f.level).stillValid());
+}
+
+// The stonecutter: its recipe list follows the input, a button picks one, taking the result uses one input
+TEST(stonecutter_menu) {
+	LevelFixture f;
+	auto player = std::make_shared<Player>("Bob", PlayerState::Play, -1, f.server);
+	player->setPosition(0.5, Y, 0.5);
+	player->setGameMode(GameMode::Survival);
+	f.addPlayer(player);
+	f.set(1, Y, 0, "minecraft:stonecutter[facing=north]");
+	Menus::openStonecutter(*player, *f.level, {1, Y, 0});
+	auto* menu = dynamic_cast<StonecutterMenu*>(&Menus::current(*player, *f.level));
+	CHECK(menu);
+	if (!menu) return;
+	player->inventory().set(PlayerInventory::HOTBAR + 0, ItemStack(f.item("minecraft:stone"), 3));
+	menu->clicked(29, 0, ClickType::Pickup);
+	menu->clicked(0, 0, ClickType::Pickup); // The stone in the input
+	CHECK(menu->recipeCount() > 1);
+	int slab = -1;
+	const auto& recipes = f.level->recipes().stonecutterRecipesFor(ItemStack(f.item("minecraft:stone"), 1));
+	for (size_t i = 0; i < recipes.size(); i++) {
+		if (recipes[i]->result.item == f.item("minecraft:stone_slab")) slab = static_cast<int>(i);
+	}
+	CHECK(slab >= 0 && menu->clickMenuButton(slab));
+	CHECK(menu->slots()[1].item().item == f.item("minecraft:stone_slab") && menu->slots()[1].item().count == 2);
+	menu->clicked(1, 0, ClickType::QuickMove);
+	CHECK(menu->slots()[0].item().isEmpty()); // All three cut
+	int slabs = 0;
+	for (int i = 9; i < 45; i++) {
+		if (player->inventory().get(i).item == f.item("minecraft:stone_slab")) slabs += player->inventory().get(i).count;
+	}
+	CHECK_EQ(slabs, 6);
+	CHECK(!menu->clickMenuButton(0)); // Nothing in the input
+}
+
+// The smithing table upgrades a diamond sword to netherite, keeping its damage; the grindstone strips enchantments
+TEST(smithing_and_grindstone_menus) {
+	LevelFixture f;
+	auto player = std::make_shared<Player>("Bob", PlayerState::Play, -1, f.server);
+	player->setPosition(0.5, Y, 0.5);
+	player->setGameMode(GameMode::Survival);
+	f.addPlayer(player);
+	f.set(1, Y, 0, "minecraft:smithing_table");
+	Menus::openSmithing(*player, *f.level, {1, Y, 0});
+	auto* smithing = dynamic_cast<SmithingMenu*>(&Menus::current(*player, *f.level));
+	CHECK(smithing);
+	if (!smithing) return;
+	ItemStack sword(f.item("minecraft:diamond_sword"), 1);
+	Components::set(sword, f.data, "minecraft:damage", std::vector<uint8_t>{10});
+	player->inventory().set(PlayerInventory::HOTBAR + 0, ItemStack(f.item("minecraft:netherite_upgrade_smithing_template"), 1));
+	player->inventory().set(PlayerInventory::HOTBAR + 1, sword);
+	player->inventory().set(PlayerInventory::HOTBAR + 2, ItemStack(f.item("minecraft:netherite_ingot"), 1));
+	for (int slot : {31, 32, 33}) smithing->clicked(slot, 0, ClickType::QuickMove); // Each into its input
+	ItemStack result = smithing->slots()[3].item();
+	CHECK(result.item == f.item("minecraft:netherite_sword"));
+	CHECK(Components::get(result, f.data, "minecraft:damage") == std::optional<std::vector<uint8_t>>(std::vector<uint8_t>{10}));
+	smithing->clicked(3, 0, ClickType::QuickMove);
+	CHECK(smithing->slots()[0].item().isEmpty() && smithing->slots()[1].item().isEmpty() && smithing->slots()[2].item().isEmpty());
+	Menus::closeContainer(*player, *f.level);
+
+	f.set(2, Y, 0, "minecraft:grindstone[face=floor,facing=north]");
+	Menus::openGrindstone(*player, *f.level, {2, Y, 0});
+	auto* grindstone = dynamic_cast<GrindstoneMenu*>(&Menus::current(*player, *f.level));
+	CHECK(grindstone);
+	if (!grindstone) return;
+	ItemStack pick(f.item("minecraft:iron_pickaxe"), 1);
+	int		  efficiency = f.data.getSyncedId("minecraft:enchantment", "minecraft:efficiency");
+	int		  vanishing	 = f.data.getSyncedId("minecraft:enchantment", "minecraft:vanishing_curse");
+	Enchantments::set(f.data, pick, {{efficiency, 3}, {vanishing, 1}});
+	player->inventory().set(PlayerInventory::HOTBAR + 5, pick);
+	player->inventory().set(PlayerInventory::HOTBAR + 6, ItemStack(f.item("minecraft:stone"), 1));
+	grindstone->clicked(30 + 5, 0, ClickType::QuickMove);
+	CHECK(!grindstone->slots()[0].item().isEmpty());
+	grindstone->clicked(30 + 6, 0, ClickType::QuickMove); // Stone isn't damageable nor enchanted: stays
+	CHECK(grindstone->slots()[1].item().isEmpty());
+	ItemStack stripped = grindstone->slots()[2].item();
+	auto	  left	   = Enchantments::of(f.data, stripped);
+	CHECK(left.size() == 1 && left[0].first == vanishing);
+	grindstone->clicked(2, 0, ClickType::QuickMove);
+	CHECK(grindstone->slots()[0].item().isEmpty());
 }

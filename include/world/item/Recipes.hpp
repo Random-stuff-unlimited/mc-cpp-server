@@ -19,6 +19,8 @@ class GameData;
 // of that id, or adds one; {"remove": true} removes it
 
 // Ingredient: the items that fit (an item, a list of items or an item tag); only the item counts, not its components
+class Buffer;
+
 struct Ingredient {
 	std::vector<int> items; // minecraft:item ids, sorted
 	std::string		 tag;	// The item tag it was made from ("minecraft:planks"), empty for items
@@ -53,7 +55,7 @@ enum class RecipeType { Crafting, Smelting, Blasting, Smoking, CampfireCooking, 
 
 struct Recipe {
 	// The recipe serializers ported (the others are loaded but never match yet)
-	enum class Kind { Shaped, Shapeless, Transmute, Cooking, Stonecutting, Other };
+	enum class Kind { Shaped, Shapeless, Transmute, Cooking, Stonecutting, SmithingTransform, SmithingTrim, Other };
 
 	std::string id; // "minecraft:acacia_boat"
 	Kind		kind = Kind::Other;
@@ -73,6 +75,11 @@ struct Recipe {
 	// Transmute (input + material: the input becomes the result, keeping its components), cooking and stonecutting
 	// (input)
 	Ingredient input, material;
+	// Smithing (SmithingTransformRecipe, SmithingTrimRecipe): the template, base and addition slots' ingredients (an
+	// empty template or addition: anything, even nothing), the trim's minecraft:trim_pattern
+	Ingredient	smithingTemplate, smithingBase, smithingAddition;
+	bool		anyTemplate = true, anyAddition = true;
+	std::string trimPattern;
 	// Cooking
 	float experience  = 0;
 	int	  cookingTime = 0;
@@ -125,6 +132,12 @@ class RecipeManager {
 	const Recipe* getRecipeFor(RecipeType type, const CraftingInput& input, const Recipe* last = nullptr) const;
 	size_t		  size() const { return _recipes.size(); }
 	const std::vector<DisplayInfo>& displays() const { return _displays; }
+	const std::vector<const Recipe*>& byType(RecipeType type) const { return _byType[static_cast<size_t>(type)]; }
+	// ClientboundUpdateRecipesPacket: the item sets the client's slots accept (furnace inputs, smithing slots) and the
+	// stonecutter's recipes, in the order StonecutterMenu numbers them
+	void writeUpdateRecipes(Buffer& out, const GameData& gameData) const;
+	// The stonecutter recipes for an input, in the client's order (SelectableRecipe.SingleInputSet.selectByInput)
+	std::vector<const Recipe*> stonecutterRecipesFor(const ItemStack& input) const;
 	const DisplayInfo*				display(int id) const { return id >= 0 && id < static_cast<int>(_displays.size()) ? &_displays[id] : nullptr; }
 
   private:

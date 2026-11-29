@@ -100,6 +100,12 @@ void enterPlay(Packet* packet, Server& server) {
 	changeDifficultyPacket(*packet, server);
 	playerAbilitiesPacket(*packet, server);
 	setHeldItemPacket(*packet, server);
+	{
+		// ClientboundUpdateRecipesPacket: the item sets the slots accept and the stonecutter's recipes
+		Buffer recipes;
+		server.levelOf(*player).recipes().writeUpdateRecipes(recipes, server.levelOf(*player).gameData());
+		packet->sendPacket(PacketId::Play::Clientbound::UPDATE_RECIPES, recipes, server);
+	}
 	server.refreshPermissions(*player); // PlayerList.sendPlayerPermissionLevel: its op level and commands
 	server.scoreboard().sendAll(*player); // PlayerList.updateEntireScoreboard
 	sendInitialRecipeBook(*packet, server);
