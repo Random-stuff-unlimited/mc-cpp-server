@@ -14,6 +14,7 @@ class World;
 #include "../player.hpp"
 #include "../ServerAccess.hpp"
 #include "../world/Scoreboard.hpp"
+#include "../world/map/Maps.hpp"
 #include "../world/World.hpp"
 #include "id_manager.hpp"
 #include "lib/json.hpp"
@@ -43,6 +44,7 @@ class Server {
 	std::shared_ptr<Player>			 _console;
 	bool							 _difficultyLocked = false;
 	std::unique_ptr<Scoreboard>		 _scoreboard;
+	MapStorage						 _maps;
 	GameData						 _gameData;
 	DeathMessages					 _deathMessages;
 	NetworkManager*					 _networkManager;
@@ -89,6 +91,8 @@ class Server {
 	void		  setDifficultyLocked(bool locked) { _difficultyLocked = locked; }
 	// The scoreboard (objectives, scores, display slots)
 	Scoreboard&	  scoreboard();
+	// The filled maps (data/map_<id>.json)
+	MapStorage&	  maps() { return _maps; }
 	// The console's command source: a player named "Server", level 4, never in the game (Commands log its messages)
 	Player& console();
 	// /stop: the tick loop ends, then everything is saved (like Ctrl+C)

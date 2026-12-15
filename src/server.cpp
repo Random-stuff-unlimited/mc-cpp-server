@@ -64,6 +64,7 @@ Server::~Server() {
 	if (_networkManager) _networkManager->stopThreads();
 	for (const auto& level : _levels) level->saveEntities(); // Mobs go into their chunks first
 	if (_world && _playerData) savePlayers();				  // PlayerList.saveAll, before the I/O threads stop
+	_maps.save();
 	for (const auto& level : _levels) level->savePoi();
 	for (const auto& world : _worlds) world->shutdown();
 	_gamePlayers.clear();
@@ -146,6 +147,7 @@ Scoreboard& Server::scoreboard() {
 
 void Server::saveAll() {
 	savePlayers();
+	_maps.save();
 	for (const auto& level : _levels) {
 		level->saveEntities();
 		level->savePoi();
@@ -287,6 +289,8 @@ void Server::tick(bool worldRuns) {
 	// ServerPlayer.tick: the open menu's changes (the inventory's by default)
 	for (const auto& player : _gamePlayers) {
 		if (!player->isDisconnected() && player->level()) {
+			// MapItem.inventoryTick, then the map changes to the client (ServerPlayer.synchronizeSpecialItemUpdates)
+			Maps::tickPlayer(*player, *player->level());
 			Menus::tick(*player, *player->level());
 			// PlayerAdvancements: the tick trigger, then what changed to the client
 			Advancements::trigger(*player, "minecraft:tick", [](const nlohmann::json&) { return true; });
@@ -312,6 +316,7 @@ void Server::tick(bool worldRuns) {
 		for (const auto& world : _worlds) autosaved |= world->tick();
 		if (autosaved) {
 			savePlayers(); // MinecraftServer.saveEverything: the players with the chunks
+			_maps.save();
 			for (const auto& level : _levels) level->savePoi();
 		}
 		for (const auto& level : _levels) level->dropUnloadedChunks();
@@ -685,6 +690,7 @@ int Server::start_server() {
 			return 1;
 		}
 		scoreboard().load(worldSettings.directory / "scoreboard.json");
+		_maps.setDirectory(worldSettings.directory / "data");
 		_playerData = std::make_unique<PlayerDataStorage>(worldSettings.directory, [this](std::function<void()> job) { _world->submitSave(std::move(job)); });
 
 		_tickLoop.setTickRate(_config.getTickRate());

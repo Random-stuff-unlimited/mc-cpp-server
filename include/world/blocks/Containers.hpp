@@ -139,6 +139,12 @@ class StonecutterBlock : public RedstoneBehavior {
 	using RedstoneBehavior::RedstoneBehavior;
 	bool useWithoutItem(Level& level, const BlockPos& pos, int state, Player& player) const override;
 };
+// CartographyTableBlock: its menu
+class CartographyTableBlock : public RedstoneBehavior {
+  public:
+	using RedstoneBehavior::RedstoneBehavior;
+	bool useWithoutItem(Level& level, const BlockPos& pos, int state, Player& player) const override;
+};
 class SmithingTableBlock : public RedstoneBehavior {
   public:
 	using RedstoneBehavior::RedstoneBehavior;

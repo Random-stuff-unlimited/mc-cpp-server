@@ -58,6 +58,8 @@ namespace {
 			state.pathfindable = static_cast<uint8_t>(value);
 		} else if (property == "suffocating") {
 			state.suffocating = value != 0;
+		} else if (property == "map_color") {
+			state.mapColor = static_cast<uint8_t>(value);
 		} else if (property == "valid_spawn") {
 			state.validSpawn = static_cast<uint8_t>(value);
 		} else if (property == "occlusion_shape") {

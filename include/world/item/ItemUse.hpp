@@ -21,7 +21,7 @@ class Server;
 // Items whose use needs entities that don't exist yet do nothing (Item.use returns PASS), see useWithoutEntities:
 // snowballs, eggs, ender pearls, ender eyes, splash / lingering potions, bottles o' enchanting, wind charges, bows,
 // crossbows, tridents, fishing rods, firework rockets (elytra boost), boats, spawn eggs, lily pads (PlaceOnWaterBlockItem),
-// goat horns, empty maps, books, bundles, knowledge books, carrot / warped fungus on a stick
+// goat horns, books, bundles, knowledge books, carrot / warped fungus on a stick
 namespace ItemUse {
 	// InteractionResult (SUCCESS and CONSUME both are Success in vanilla)
 	enum class Result { Pass, Fail, Consume, Success };

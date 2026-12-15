@@ -6,6 +6,7 @@
 #include "world/item/Books.hpp"
 #include "world/entity/Vehicles.hpp"
 #include "world/item/ItemUse.hpp"
+#include "world/map/Maps.hpp"
 
 #include "PacketIds.hpp"
 #include "data/GameData.hpp"
@@ -443,6 +444,17 @@ namespace {
 			level.entities().add(std::move(thrown));
 			ItemStack result = stack;
 			if (!infiniteMaterials(player)) result.shrink(1);
+			return {Result::Success, result};
+		}
+		// EmptyMapItem.use: a new map around the player
+		if (name == "minecraft:map") {
+			ItemStack result = stack;
+			if (!infiniteMaterials(player)) result.shrink(1);
+			player.stats().award(PlayerStats::Used, stack.item, 1);
+			level.playSoundFrom(nullptr, player, "minecraft:ui.cartography_table.take_result", Level::SoundSource::Players, 1.0F, 1.0F);
+			ItemStack map = Maps::create(level, static_cast<int>(std::floor(player.getX())), static_cast<int>(std::floor(player.getZ())), 0, true, false);
+			if (result.isEmpty()) return {Result::Success, map};
+			addOrDrop(level, player, std::move(map));
 			return {Result::Success, result};
 		}
 		if (name == "minecraft:spyglass") {

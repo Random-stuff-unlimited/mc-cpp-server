@@ -153,7 +153,11 @@ Les 85 types de mobs vanilla ont leur classe et leur IA (`src/world/entity/mobs`
 - [x] Équipes : `/team` (couleur, préfixe/suffixe, tir allié, pseudos, collision), `SET_PLAYER_TEAM`, sauvegarde
 - [x] `/scoreboard players operation`, `/trigger`, collisions d'équipe côté serveur
 - [x] World border : `INITIALIZE_BORDER`, `SET_BORDER_*`, `/worldborder`, dégâts hors limite, blocs interdits, sauvegarde
-- [ ] Cartes : `MAP_ITEM_DATA`, cartographie
+- [x] Cartes : carte vide → carte remplie, dessin autour du joueur qui la tient (relief, profondeur d'eau, Nether),
+      marqueurs des joueurs, `MAP_ITEM_DATA`, `data/map_<id>.json`, table de cartographie (agrandir, verrouiller, copier) ;
+      couleurs des blocs : `map_color` des données de jeu (extracteur), sinon déduites du nom du bloc
+- [ ] Cartes : bannières et cadres sur la carte, cartes d'exploration, recettes spéciales (copie et agrandissement au
+      établi), régénérer `blocks.json` avec `map_color`
 - [x] `SET_DEFAULT_SPAWN_POSITION` (compass qui pointe le spawn)
 - [x] Titles : `SET_TITLE_TEXT`, `SET_SUBTITLE_TEXT`, `SET_TITLES_ANIMATION`, `CLEAR_TITLES`, `SET_ACTION_BAR_TEXT`, commande `/title` (texte brut ou JSON)
 

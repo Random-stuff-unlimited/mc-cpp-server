@@ -10,6 +10,7 @@
 #include "world/item/Enchantments.hpp"
 #include "world/item/PlayerInventory.hpp"
 #include "world/item/Recipes.hpp"
+#include "world/map/Maps.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -436,6 +437,106 @@ void GrindstoneMenu::removed() {
 	clearContainer(_inputs);
 }
 
+// ===== Cartography table =====
+
+CartographyTableMenu::CartographyTableMenu(Level& level, Player& player, PlayerInventory& inventory, int containerId, const BlockPos& pos)
+	: Menu(level, player, containerId, "minecraft:cartography_table"), _inventory(inventory), _pos(pos) {
+	Slot& map	   = addSlot(_inputs, 0);
+	map.placeRule  = [this](const ItemStack& stack) { return Maps::mapId(_gameData, stack).has_value(); };
+	Slot& extra	   = addSlot(_inputs, 1);
+	extra.placeRule = [this](const ItemStack& stack) {
+		const std::string& name = _gameData.getStaticName("minecraft:item", stack.item);
+		return name == "minecraft:paper" || name == "minecraft:map" || name == "minecraft:glass_pane";
+	};
+	addSlot(_result, 0, Slot::Kind::Result);
+	addInventorySlots(*this, _inventory, [this](Container& container, int slot) { addSlot(container, slot); });
+	_inputs.changed = [this] { setupResult(); };
+}
+
+void CartographyTableMenu::setupResult() {
+	const ItemStack& map   = _inputs.item(0);
+	const ItemStack& extra = _inputs.item(1);
+	MapData*		 data  = map.isEmpty() ? nullptr : Maps::data(_level, map);
+	if (!data) {
+		_result.setItem(0, ItemStack());
+		return;
+	}
+	const std::string& name = extra.isEmpty() ? std::string() : _gameData.getStaticName("minecraft:item", extra.item);
+	ItemStack		   out;
+	if (name == "minecraft:paper" && !data->locked && data->scale < 4) {
+		out = map.copyWithCount(1);
+		Components::set(out, _gameData, "minecraft:map_post_processing", std::vector<uint8_t>{1});
+	} else if (name == "minecraft:glass_pane" && !data->locked) {
+		out = map.copyWithCount(1);
+		Components::set(out, _gameData, "minecraft:map_post_processing", std::vector<uint8_t>{0});
+	} else if (name == "minecraft:map") {
+		out = map.copyWithCount(2);
+	}
+	_result.setItem(0, out);
+}
+
+void CartographyTableMenu::onTake(Slot& slot, const ItemStack& stack) {
+	if (slot.kind != Slot::Kind::Result) {
+		Menu::onTake(slot, stack);
+		return;
+	}
+	Stats::crafted(_player, stack, stack.count);
+	for (int i = 0; i < 2; i++) {
+		ItemStack& input = _inputs.item(i);
+		if (input.isEmpty()) continue;
+		input.shrink(1);
+		if (input.isEmpty()) input = ItemStack();
+	}
+	_inputs.setChanged();
+	int64_t time = _level.getGameTime();
+	if (_lastSound != time) {
+		_level.playSound(nullptr, _pos, "minecraft:ui.cartography_table.take_result", Level::SoundSource::Blocks);
+		_lastSound = time;
+	}
+}
+
+ItemStack CartographyTableMenu::quickMoveStack(int index) {
+	Slot& slot = _slots[index];
+	if (!slot.hasItem()) return {};
+	ItemStack& stack	= slot.item();
+	ItemStack  original = stack;
+	if (index == 2) {
+		// Item.onCraftedBy: the zoomed out or locked map is made before it moves
+		Maps::postProcess(_level, stack);
+		original = stack;
+		if (!moveItemStackTo(stack, 3, 39, true)) return {};
+	} else if (index != 0 && index != 1) {
+		const std::string& name = _gameData.getStaticName("minecraft:item", stack.item);
+		if (Maps::mapId(_gameData, stack)) {
+			if (!moveItemStackTo(stack, 0, 1, false)) return {};
+		} else if (name == "minecraft:paper" || name == "minecraft:map" || name == "minecraft:glass_pane") {
+			if (!moveItemStackTo(stack, 1, 2, false)) return {};
+		} else if (index >= 3 && index < 30) {
+			if (!moveItemStackTo(stack, 30, 39, false)) return {};
+		} else if (index >= 30 && index < 39 && !moveItemStackTo(stack, 3, 30, false)) {
+			return {};
+		}
+	} else if (!moveItemStackTo(stack, 3, 39, false)) {
+		return {};
+	}
+	if (stack.isEmpty()) slot.set(ItemStack());
+	slot.setChanged();
+	if (stack.count == original.count) return {};
+	ItemStack taken = original;
+	taken.count		= original.count - stack.count;
+	onTake(slot, taken);
+	broadcastChanges();
+	return original;
+}
+
+bool CartographyTableMenu::stillValid() { return stillUsable(_level, _player, _pos, "minecraft:cartography_table"); }
+
+void CartographyTableMenu::removed() {
+	Menu::removed();
+	_result.removeItemNoUpdate(0);
+	clearContainer(_inputs);
+}
+
 namespace Menus {
 	namespace {
 		template <typename T> void openWorkstation(Player& player, Level& level, const BlockPos& pos, const char* title) {
@@ -447,6 +548,9 @@ namespace Menus {
 		}
 	} // namespace
 
+	void openCartographyTable(Player& player, Level& level, const BlockPos& pos) {
+		openWorkstation<CartographyTableMenu>(player, level, pos, "container.cartography_table");
+	}
 	void openStonecutter(Player& player, Level& level, const BlockPos& pos) { openWorkstation<StonecutterMenu>(player, level, pos, "container.stonecutter"); }
 	void openSmithing(Player& player, Level& level, const BlockPos& pos) { openWorkstation<SmithingMenu>(player, level, pos, "container.upgrade"); }
 	void openGrindstone(Player& player, Level& level, const BlockPos& pos) { openWorkstation<GrindstoneMenu>(player, level, pos, "container.grindstone_title"); }

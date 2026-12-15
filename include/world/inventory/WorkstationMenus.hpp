@@ -92,7 +92,29 @@ class GrindstoneMenu : public Menu {
 	int		  experienceFrom(const ItemStack& stack) const;
 };
 
+// CartographyTableMenu: a filled map and paper (zoom out), a glass pane (lock) or an empty map (copy); the result
+// carries minecraft:map_post_processing, applied once taken (Maps::postProcess)
+class CartographyTableMenu : public Menu {
+  public:
+	CartographyTableMenu(Level& level, Player& player, PlayerInventory& inventory, int containerId, const BlockPos& pos);
+
+	ItemStack quickMoveStack(int slot) override;
+	bool	  stillValid() override;
+	void	  removed() override;
+	void	  onTake(Slot& slot, const ItemStack& stack) override;
+
+  private:
+	PlayerContainer _inventory;
+	SimpleContainer _inputs{2};
+	ResultContainer _result;
+	BlockPos		_pos;
+	int64_t			_lastSound = -1;
+
+	void setupResult();
+};
+
 namespace Menus {
+	void openCartographyTable(Player& player, Level& level, const BlockPos& pos);
 	void openStonecutter(Player& player, Level& level, const BlockPos& pos);
 	void openSmithing(Player& player, Level& level, const BlockPos& pos);
 	void openGrindstone(Player& player, Level& level, const BlockPos& pos);

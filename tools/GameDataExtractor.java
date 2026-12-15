@@ -73,7 +73,10 @@ public class GameDataExtractor {
 		// Per block state, computed from the state in an empty world at 0, 0, 0 (the state alone decides, except for the
 		// few blocks with a random offset: bamboo, dripstone...)
 		String[] contextProperties = {"redstone_conductor", "face_sturdy", "collision_shape", "fluid", "fluid_amount", "fluid_falling", "occlusion_shape",
-									  "push_reaction", "outline_shape", "pathfindable", "suffocating", "valid_spawn"};
+									  "push_reaction", "outline_shape", "pathfindable", "suffocating", "valid_spawn", "map_color"};
+		// MapColor of the state on a map (BlockState.getMapColor(level, pos).id)
+		Method	 mapColor		   = method(stateBase, "getMapColor", "net.minecraft.world.level.BlockGetter,net.minecraft.core.BlockPos");
+		Field	 mapColorId		   = field("net.minecraft.world.level.material.MapColor", "id");
 		Method	 pushReaction	   = method(stateBase, "getPistonPushReaction", "");
 		Method	 occlusionShape	   = method(stateBase, "getOcclusionShape", "");
 		String	 getter			   = "net.minecraft.world.level.BlockGetter";
@@ -173,6 +176,7 @@ public class GameDataExtractor {
 					if ((Boolean) validSpawn.invoke(state, emptyGetter, zero, spawnTypes[t])) spawns |= 1 << t;
 				}
 				values[n++] = spawns;
+				values[n++] = mapColorId.get(mapColor.invoke(state, emptyGetter, zero));
 				states.put((Integer) stateId.invoke(null, state), values);
 			}
 		}

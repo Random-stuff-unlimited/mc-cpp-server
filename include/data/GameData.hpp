@@ -84,6 +84,9 @@ class GameData {
 		bool	 suffocating		   = false; // "suffocating": BlockState.isSuffocating
 		// "valid_spawn": BlockState.isValidSpawn, a bit per kind of mob: VALID_SPAWN_*
 		uint8_t	 validSpawn			   = 0;
+		// "map_color": MapColor id on a map; MAP_COLOR_UNKNOWN when the game data has none (MapColors guesses it then)
+		uint8_t	 mapColor			   = MAP_COLOR_UNKNOWN;
+		static constexpr uint8_t MAP_COLOR_UNKNOWN = 0xFF;
 		static constexpr uint8_t VALID_SPAWN_MOB = 1, VALID_SPAWN_OCELOT = 2, VALID_SPAWN_PARROT = 4, VALID_SPAWN_POLAR_BEAR = 8, VALID_SPAWN_FIRE_IMMUNE = 16;
 	};
 	// What a piston does to a block (PushReaction)
