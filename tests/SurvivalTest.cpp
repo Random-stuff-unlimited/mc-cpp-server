@@ -1,3 +1,4 @@
+#include "world/item/ItemDamage.hpp"
 #include "LevelFixture.hpp"
 #include "Test.hpp"
 #include "player.hpp"
@@ -478,4 +479,41 @@ TEST(mining_time_checked) {
 	f.level->setBlock(stonePos, stone, Level::UPDATE_ALL);
 	playerAction(f, player, 2, stonePos);
 	CHECK_EQ(f.level->getBlockState(stonePos), stone);
+}
+
+// More statistics: a tool used and worn by mining, a broken tool, damage taken (in tenths)
+TEST(tool_and_damage_statistics) {
+	LevelFixture f;
+	auto player = makePlayer(f);
+	f.addPlayer(player);
+	player->setGameMode(GameMode::Survival);
+	int shovel = f.data.getStaticId("minecraft:item", "minecraft:wooden_shovel");
+	player->inventory().set(player->handSlot(0), ItemStack(shovel, 1));
+	BlockPos dirtPos{1, Y, 1};
+	f.level->setBlock(dirtPos, f.data.getDefaultBlockState("minecraft:dirt"), Level::UPDATE_ALL);
+	playerAction(f, player, 0, dirtPos);
+	f.tick(12);
+	playerAction(f, player, 2, dirtPos);
+	CHECK(f.level->blocks().isAir(f.level->getBlockState(dirtPos)));
+	CHECK_EQ(player->stats().get(PlayerStats::Used, shovel), 1);
+	CHECK_EQ(ItemDamage::damage(f.data, player->inventory().get(player->handSlot(0))), 1);
+
+	// The last point of durability: broken
+	ItemDamage::setDamage(f.data, player->inventory().getMutable(player->handSlot(0)), ItemDamage::maxDamage(f.data, ItemStack(shovel, 1)) - 1);
+	f.level->setBlock(dirtPos, f.data.getDefaultBlockState("minecraft:dirt"), Level::UPDATE_ALL);
+	playerAction(f, player, 0, dirtPos);
+	f.tick(12);
+	playerAction(f, player, 2, dirtPos);
+	CHECK(player->inventory().get(player->handSlot(0)).isEmpty());
+	CHECK_EQ(player->stats().get(PlayerStats::Broken, shovel), 1);
+
+	auto custom = [&](const char* name) { return player->stats().get(PlayerStats::Custom, f.data.getStaticId("minecraft:custom_stat", name)); };
+	Combat::damage(f.server, *player, 3.0F, {"minecraft:generic", nullptr, nullptr, std::nullopt});
+	CHECK_EQ(custom("minecraft:damage_taken"), 30);
+	// Block interactions: a chest opened, a crafting table used
+	Stats::blockUsed(*player, f.data, f.data.getStaticId("minecraft:block", "minecraft:chest"), true);
+	Stats::blockUsed(*player, f.data, f.data.getStaticId("minecraft:block", "minecraft:crafting_table"), true);
+	Stats::blockUsed(*player, f.data, f.data.getStaticId("minecraft:block", "minecraft:chest"), false); // Nothing opened
+	CHECK_EQ(custom("minecraft:open_chest"), 1);
+	CHECK_EQ(custom("minecraft:interact_with_crafting_table"), 1);
 }

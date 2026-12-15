@@ -1,3 +1,4 @@
+#include "world/Stats.hpp"
 #include "world/inventory/ProcessingMenus.hpp"
 
 #include "network/TextComponent.hpp"
@@ -86,14 +87,18 @@ ItemStack AbstractFurnaceMenu::quickMoveStack(int index) {
 		slot.setChanged();
 	}
 	if (stack.count == original.count) return {};
-	ItemStack left = stack;
-	onTake(slot, left);
+	ItemStack taken = original; // Slot.onQuickCraft: what was moved
+	taken.count		= original.count - stack.count;
+	onTake(slot, taken);
 	return original;
 }
 
 // FurnaceResultSlot.onTake: checkTakeAchievements
 void AbstractFurnaceMenu::onTake(Slot& slot, const ItemStack& stack) {
-	if (slot.index == 2) _furnace->awardUsedRecipesAndPopExperience(_player);
+	if (slot.index == 2) {
+		Stats::crafted(_player, stack, stack.count);
+		_furnace->awardUsedRecipesAndPopExperience(_player);
+	}
 	Menu::onTake(slot, stack);
 }
 

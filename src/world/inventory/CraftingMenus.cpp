@@ -1,3 +1,4 @@
+#include "world/Stats.hpp"
 #include "world/inventory/Menu.hpp"
 
 #include "player.hpp"
@@ -75,8 +76,10 @@ ItemStack InventoryMenu::quickMoveStack(int index) {
 		slot.setChanged();
 	}
 	if (stack.count == original.count) return {};
+	ItemStack taken = original; // Slot.onQuickCraft: what was moved
+	taken.count		= original.count - stack.count;
 	ItemStack left = stack; // The result slot gets the next craft in onTake
-	onTake(slot, left);
+	onTake(slot, taken);
 	if (index == 0 && !left.isEmpty()) _level.dropFromPlayer(_player, std::move(left), false);
 	return original;
 }
@@ -102,6 +105,7 @@ void CraftingGridMenu::setGrid(Container& grid) {
 
 void CraftingGridMenu::onTake(Slot& slot, const ItemStack& stack) {
 	if (slot.kind == Slot::Kind::Result) {
+		Stats::crafted(_player, stack, stack.count);
 		takeCraftingResult(*_grid, _gridWidth);
 	} else {
 		Menu::onTake(slot, stack);
@@ -338,8 +342,10 @@ ItemStack CraftingMenu::quickMoveStack(int index) {
 		slot.setChanged();
 	}
 	if (stack.count == original.count) return {};
+	ItemStack taken = original; // Slot.onQuickCraft: what was moved
+	taken.count		= original.count - stack.count;
 	ItemStack left = stack; // The result slot gets the next craft in onTake
-	onTake(slot, left);
+	onTake(slot, taken);
 	if (index == 0 && !left.isEmpty()) _level.dropFromPlayer(_player, std::move(left), false);
 	return original;
 }

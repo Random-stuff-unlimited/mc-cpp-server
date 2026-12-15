@@ -65,6 +65,8 @@ class Animal : public AgeableMob {
 	int			 inLoveTime() const { return _inLove; }
 	void		 resetLove() { _inLove = 0; }
 	const EntityRef& loveCause() const { return _loveCause; }
+	// The love cause's (or the partner's) animals_bred statistic
+	void awardBreeding(Animal& partner);
 	// Animal.canMate: another of the same class, both in love
 	virtual bool canMate(Animal& other);
 	// Animal.spawnChildFromBreeding: the baby at its position, the parents wait 5 minutes

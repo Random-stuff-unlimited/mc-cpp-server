@@ -14,6 +14,12 @@
 #include "world/item/ItemUse.hpp"
 #include "world/item/Enchantments.hpp"
 #include "world/entity/mobs/FlyingAnimals.hpp"
+#include "world/entity/EntityManager.hpp"
+#include "world/entity/Vehicles.hpp"
+#include "world/entity/mobs/FarmAnimals.hpp"
+#include "world/entity/mobs/HelperMobs.hpp"
+#include "world/entity/mobs/Horses.hpp"
+#include "world/entity/mobs/Strider.hpp"
 
 #include <cmath>
 #include <optional>
@@ -331,12 +337,39 @@ namespace Survival {
 			}
 			// Walking and crouching cost nothing (EXHAUSTION_WALK, EXHAUSTION_CROUCH are 0)
 			if (distance > 0 && player.isSprinting()) causeFoodExhaustion(player, FoodData::EXHAUSTION_SPRINT * distance * 0.01F);
+		} else if (state.pose == Pose::FallFlying) {
+			Stats::custom(player, data, "minecraft:aviate_one_cm", centimeters(dx * dx + dy * dy + dz * dz));
 		} else if (state.flying) {
 			int distance = centimeters(dx * dx + dy * dy + dz * dz);
 			if (distance > 25) Stats::custom(player, data, "minecraft:fly_one_cm", distance);
 		} else if (dy < 0.0) {
 			Stats::custom(player, data, "minecraft:fall_one_cm", static_cast<int>(std::lround(-dy * 100.0)));
 		}
+	}
+
+	// ServerPlayer.checkRidingStatistics: the distance ridden, by what it rides
+	void checkRidingStatistics(Level& level, Player& player) {
+		SurvivalState& state   = player.survival();
+		Entity*		   vehicle = player.vehicleId() >= 0 ? level.entities().byId(player.vehicleId()) : nullptr;
+		if (!vehicle) {
+			state.ridingFrom.reset();
+			return;
+		}
+		std::array<double, 3> now{player.getX(), player.getY(), player.getZ()};
+		std::optional<std::array<double, 3>> from = state.ridingFrom;
+		state.ridingFrom = now;
+		if (!from) return;
+		double dx = now[0] - (*from)[0], dy = now[1] - (*from)[1], dz = now[2] - (*from)[2];
+		int	   distance = static_cast<int>(std::lround(static_cast<float>(std::sqrt(dx * dx + dy * dy + dz * dz)) * 100.0F));
+		if (distance <= 0) return;
+		const char* stat = nullptr;
+		if (dynamic_cast<Minecart*>(vehicle)) stat = "minecraft:minecart_one_cm";
+		else if (dynamic_cast<Boat*>(vehicle)) stat = "minecraft:boat_one_cm";
+		else if (dynamic_cast<Pig*>(vehicle)) stat = "minecraft:pig_one_cm";
+		else if (dynamic_cast<AbstractHorse*>(vehicle)) stat = "minecraft:horse_one_cm";
+		else if (dynamic_cast<Strider*>(vehicle)) stat = "minecraft:strider_one_cm";
+		else if (dynamic_cast<HappyGhast*>(vehicle)) stat = "minecraft:happy_ghast_one_cm";
+		if (stat) Stats::custom(player, level.gameData(), stat, distance);
 	}
 
 	void onMove(Level& level, Player& player, double dx, double dy, double dz, bool packetOnGround) {
@@ -398,6 +431,7 @@ namespace Survival {
 			if (!state.sleeping) Stats::custom(player, data, "minecraft:time_since_rest");
 			if (player.isShiftKeyDown()) Stats::custom(player, data, "minecraft:sneak_time");
 		}
+		checkRidingStatistics(level, player);
 		if (!player.combat().dead) state.timeSinceRest++;
 		if (!player.combat().dead) {
 			// A sleeping player just waits: no baseTick (but its effects), no used item, no regeneration, no pose update

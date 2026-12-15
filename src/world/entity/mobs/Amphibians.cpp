@@ -208,6 +208,7 @@ void Frog::eat(Actor& prey) {
 
 void Frog::spawnChildFromBreeding(Animal& partner) {
 	// Frog.spawnChildFromBreeding: no baby, but this one carries the eggs
+	awardBreeding(partner);
 	setAge(PARENT_AGE_AFTER_BREEDING);
 	partner.setAge(PARENT_AGE_AFTER_BREEDING);
 	resetLove();

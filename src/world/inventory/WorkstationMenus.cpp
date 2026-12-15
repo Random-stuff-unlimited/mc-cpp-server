@@ -1,3 +1,4 @@
+#include "world/Stats.hpp"
 #include "world/inventory/WorkstationMenus.hpp"
 
 #include "network/TextComponent.hpp"
@@ -161,6 +162,7 @@ void StonecutterMenu::onTake(Slot& slot, const ItemStack& stack) {
 		Menu::onTake(slot, stack);
 		return;
 	}
+	Stats::crafted(_player, stack, stack.count);
 	ItemStack used = _input.removeItem(0, 1);
 	if (_input.item(0).isEmpty()) _input.setItem(0, ItemStack());
 	_input.setChanged();
@@ -191,7 +193,9 @@ ItemStack StonecutterMenu::quickMoveStack(int index) {
 	if (stack.isEmpty()) slot.set(ItemStack());
 	slot.setChanged();
 	if (stack.count == original.count) return {};
-	onTake(slot, stack);
+	ItemStack taken = original; // Slot.onQuickCraft: what was moved
+	taken.count		= original.count - stack.count;
+	onTake(slot, taken);
 	broadcastChanges();
 	return original;
 }
@@ -242,6 +246,7 @@ void SmithingMenu::onTake(Slot& slot, const ItemStack& stack) {
 		Menu::onTake(slot, stack);
 		return;
 	}
+	Stats::crafted(_player, stack, stack.count);
 	// shrinkStackInSlot: one of each input
 	for (int i = 0; i < 3; i++) {
 		ItemStack& input = _inputs.item(i);
@@ -272,7 +277,9 @@ ItemStack SmithingMenu::quickMoveStack(int index) {
 	if (stack.isEmpty()) slot.set(ItemStack());
 	slot.setChanged();
 	if (stack.count == original.count) return {};
-	onTake(slot, stack);
+	ItemStack taken = original; // Slot.onQuickCraft: what was moved
+	taken.count		= original.count - stack.count;
+	onTake(slot, taken);
 	return original;
 }
 
@@ -416,7 +423,9 @@ ItemStack GrindstoneMenu::quickMoveStack(int index) {
 	if (stack.isEmpty()) slot.set(ItemStack());
 	slot.setChanged();
 	if (stack.count == original.count) return {};
-	onTake(slot, stack);
+	ItemStack taken = original; // Slot.onQuickCraft: what was moved
+	taken.count		= original.count - stack.count;
+	onTake(slot, taken);
 	return original;
 }
 

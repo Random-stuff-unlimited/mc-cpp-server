@@ -3,6 +3,10 @@
 #include "PacketIds.hpp"
 #include "network/buffer.hpp"
 #include "player.hpp"
+#include "world/entity/EntityManager.hpp"
+#include "network/server.hpp"
+#include "world/entity/ExperienceOrb.hpp"
+#include "world/Stats.hpp"
 #include "world/Combat.hpp"
 #include "world/Level.hpp"
 #include "world/entity/ai/Goals.hpp"
@@ -178,15 +182,28 @@ void Animal::spawnChildFromBreeding(Animal& partner) {
 	if (!child) return;
 	child->setBaby(true);
 	child->snapTo(_position, 0.0F, 0.0F);
-	// finalizeSpawnChildFromBreeding (the statistics and advancement of the love cause aren't ported, nor the
-	// experience orbs)
+	// finalizeSpawnChildFromBreeding: the love cause's animals_bred, then 1 to 7 experience
+	awardBreeding(partner);
 	setAge(PARENT_AGE_AFTER_BREEDING);
 	partner.setAge(PARENT_AGE_AFTER_BREEDING);
 	resetLove();
 	partner.resetLove();
 	broadcastEntityEvent(EVENT_IN_LOVE_HEARTS);
-	_random.nextInt(7); // The orb's experience (1 to 7)
+	int xp = _random.nextInt(7) + 1;
 	_level.addFreshEntity(std::move(child));
+	_level.entities().add(std::make_unique<ExperienceOrb>(_level, _position, xp));
+}
+
+// finalizeSpawnChildFromBreeding: Stats.ANIMALS_BRED to the player that fed this one (else the partner's)
+void Animal::awardBreeding(Animal& partner) {
+	const EntityRef& cause = _loveCause.isSet() ? _loveCause : partner.loveCause();
+	if (!cause.isSet()) return;
+	for (const auto& player : _level.server().getGamePlayers()) {
+		if (player->uuid() == cause.uuid) {
+			Stats::custom(*player, _level.gameData(), "minecraft:animals_bred");
+			return;
+		}
+	}
 }
 
 void Animal::save(Buffer& buf) const {

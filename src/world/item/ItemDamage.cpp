@@ -6,6 +6,7 @@
 #include "network/packet.hpp"
 #include "player.hpp"
 #include "world/Level.hpp"
+#include "world/Stats.hpp"
 #include "world/item/Components.hpp"
 #include "world/item/Enchantments.hpp"
 
@@ -58,7 +59,8 @@ namespace ItemDamage {
 		int newDamage = damage(data, stack) + amount;
 		setDamage(data, stack, newDamage);
 		if (newDamage < max) return;
-		// Broken: gone, with its sound and particles
+		// Broken: gone, with its sound and particles; Stats.ITEM_BROKEN
+		if (player) player->stats().award(PlayerStats::Broken, stack.item, 1);
 		stack.shrink(1);
 		if (stack.isEmpty()) stack = ItemStack{};
 		if (player) {

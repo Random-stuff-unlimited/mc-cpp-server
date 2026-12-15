@@ -1,3 +1,4 @@
+#include "world/Stats.hpp"
 #include "LevelFixture.hpp"
 #include "Test.hpp"
 #include "player.hpp"
@@ -204,6 +205,7 @@ TEST(stonecutter_menu) {
 		if (player->inventory().get(i).item == f.item("minecraft:stone_slab")) slabs += player->inventory().get(i).count;
 	}
 	CHECK_EQ(slabs, 6);
+	CHECK_EQ(player->stats().get(PlayerStats::Crafted, f.item("minecraft:stone_slab")), 6); // Stats.ITEM_CRAFTED
 	CHECK(!menu->clickMenuButton(0)); // Nothing in the input
 }
 

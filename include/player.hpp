@@ -88,6 +88,8 @@ struct SurvivalState {
 	int64_t						  shoulderCooldownUntil = 0; // Player.timeEntitySatOnShoulder + 20: one at a time
 	int	 airSupply = 300; // Entity.getAirSupply, saved by vanilla as "Air"
 	Pose pose	   = Pose::Standing;
+	// ServerPlayer.checkRidingStatistics: where it was while riding, the last tick
+	std::optional<std::array<double, 3>> ridingFrom;
 	bool flying	   = false; // Abilities.flying
 	// Entity.wasTouchingWater, isEyeInFluid(WATER) and isSwimming, as of the last tick
 	bool	inWater = false, eyeInWater = false, swimming = false;

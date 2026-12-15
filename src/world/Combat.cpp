@@ -19,6 +19,7 @@
 #include "world/entity/ExperienceOrb.hpp"
 #include "world/entity/LivingEntity.hpp"
 #include "world/item/Enchantments.hpp"
+#include "world/item/ItemDamage.hpp"
 #include "world/inventory/Menu.hpp"
 #include "world/Xp.hpp"
 
@@ -253,6 +254,23 @@ namespace Combat {
 		return name;
 	}
 
+	// A stat counting damage, in tenths of a heart point (Player.awardStat with Math.round(amount * 10))
+	void awardDamage(Player& player, const GameData& gameData, const char* stat, float amount) {
+		if (amount > 0.0F && amount < 3.4028235E37F) Stats::custom(player, gameData, stat, static_cast<int>(std::lround(amount * 10.0F)));
+	}
+
+	// ItemStack.hurtEnemy and postHurtEnemy: a weapon counts as used and wears by its damage per attack
+	void weaponHit(Player& attacker, const GameData& gameData) {
+		Level* level = attacker.level();
+		int	   slot	 = attacker.handSlot(0);
+		ItemStack& weapon = attacker.inventory().getMutable(slot);
+		if (weapon.isEmpty()) return;
+		const GameData::ItemProperties* props = gameData.getItemProperties(weapon.item);
+		if (!props || !props->isWeapon) return;
+		attacker.stats().award(PlayerStats::Used, weapon.item, 1);
+		if (level) ItemDamage::hurtAndBreak(*level, weapon, props->weaponDamagePerAttack, &attacker, slot);
+	}
+
 	void attack(Server& server, Player& attacker, Player& target) {
 		if (&attacker == &target) return;
 		std::optional<AttackRoll> roll = rollAttack(server, attacker,
@@ -264,8 +282,11 @@ namespace Combat {
 
 		DamageSource source{"minecraft:player_attack", &attacker};
 		attacker.setLastHurtMob(target);
+		float healthBefore = target.combat().health;
 		if (!Combat::damage(server, target, damage, source)) return;
 		Survival::causeFoodExhaustion(attacker, FoodData::EXHAUSTION_ATTACK); // Player.attack
+		awardDamage(attacker, server.getGameData(), "minecraft:damage_dealt", healthBefore - target.combat().health);
+		weaponHit(attacker, server.getGameData());
 
 		if (strong && attacker.isSprinting()) {
 			// Sprint hit: extra knockback in the attacker's look direction
@@ -298,10 +319,13 @@ namespace Combat {
 		};
 		if (sprint) sound("minecraft:entity.player.attack.knockback");
 		attacker.setLastHurtMob(target);
+		float healthBefore = target.health();
 		if (!target.hurtServer({"minecraft:player_attack", &attacker}, roll->damage)) {
 			sound("minecraft:entity.player.attack.nodamage");
 			return;
 		}
+		awardDamage(attacker, level.gameData(), "minecraft:damage_dealt", healthBefore - target.health());
+		weaponHit(attacker, level.gameData());
 		// getKnockback: the attack_knockback attribute (0 for players without enchantments), +1 when sprinting
 		float knockback = sprint ? 1.0F : 0.0F;
 		if (knockback > 0.0F) {
@@ -319,7 +343,7 @@ namespace Combat {
 	}
 
 	bool damage(Server& server, Player& victim, float amount, const DamageSource& source) {
-		const GameData& gameData = server.getGameData();
+		const GameData& gameData = victim.level() ? victim.level()->gameData() : server.getGameData();
 		int				typeId	 = gameData.getSyncedId("minecraft:damage_type", source.type);
 		bool bypassesInvulnerability = gameData.isInTag("minecraft:damage_type", "minecraft:bypasses_invulnerability", typeId);
 		if ((victim.getGameMode() == GameMode::Creative || victim.getGameMode() == GameMode::Spectator) && !bypassesInvulnerability) return false;
@@ -363,12 +387,19 @@ namespace Combat {
 			int resistance = victim.effects().amplifier(MobEffects::Resistance);
 			if (resistance >= 0 && !gameData.isInTag("minecraft:damage_type", "minecraft:bypasses_effects", typeId) &&
 				!gameData.isInTag("minecraft:damage_type", "minecraft:bypasses_resistance", typeId)) {
-				applied = std::max(applied * (25 - (resistance + 1) * 5) / 25.0F, 0.0F);
+				float before = applied;
+				applied		 = std::max(applied * (25 - (resistance + 1) * 5) / 25.0F, 0.0F);
+				awardDamage(victim, gameData, "minecraft:damage_resisted", before - applied);
+				if (Player* attacker = source.attackerPlayer()) awardDamage(*attacker, gameData, "minecraft:damage_dealt_resisted", before - applied);
 			}
 			// Absorption takes the damage first
 			float absorbed = std::min(applied, victim.absorptionAmount());
 			victim.setAbsorptionAmount(victim.absorptionAmount() - absorbed);
 			applied -= absorbed;
+			awardDamage(victim, gameData, "minecraft:damage_absorbed", absorbed);
+			if (Player* attacker = source.attackerPlayer()) awardDamage(*attacker, gameData, "minecraft:damage_dealt_absorbed", absorbed);
+			// Player.actuallyHurt: DAMAGE_TAKEN
+			awardDamage(victim, gameData, "minecraft:damage_taken", applied);
 			// Player.actuallyHurt: the damage type's exhaustion
 			if (applied != 0) Survival::causeFoodExhaustion(victim, gameData.getDamageExhaustion(source.type));
 

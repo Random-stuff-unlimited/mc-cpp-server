@@ -1,5 +1,7 @@
 #include "world/Stats.hpp"
 
+#include "world/item/ItemStack.hpp"
+
 #include "PacketIds.hpp"
 #include "data/GameData.hpp"
 #include "lib/json.hpp"
@@ -9,6 +11,8 @@
 #include "network/server.hpp"
 #include "player.hpp"
 
+#include <vector>
+#include <tuple>
 #include <fstream>
 
 namespace {
@@ -87,5 +91,48 @@ namespace Stats {
 			data.writeVarInt(value);
 		}
 		Packet::send(player.shared_from_this(), PacketId::Play::Clientbound::AWARD_STATS, data, server);
+	}
+	void blockUsed(Player& player, const GameData& gameData, int block, bool menuOpened) {
+		// The most specific class first (a trapped chest is a chest, a smithing table a crafting table...)
+		static const std::vector<std::tuple<const char*, const char*, bool>> STATS = {
+				{"TrappedChestBlock", "minecraft:trigger_trapped_chest", true},
+				{"EnderChestBlock", "minecraft:open_enderchest", true},
+				{"ChestBlock", "minecraft:open_chest", true},
+				{"ShulkerBoxBlock", "minecraft:open_shulker_box", true},
+				{"BarrelBlock", "minecraft:open_barrel", true},
+				{"DropperBlock", "minecraft:inspect_dropper", true},
+				{"DispenserBlock", "minecraft:inspect_dispenser", true},
+				{"HopperBlock", "minecraft:inspect_hopper", true},
+				{"BlastFurnaceBlock", "minecraft:interact_with_blast_furnace", true},
+				{"SmokerBlock", "minecraft:interact_with_smoker", true},
+				{"FurnaceBlock", "minecraft:interact_with_furnace", true},
+				{"BrewingStandBlock", "minecraft:interact_with_brewingstand", true},
+				{"BeaconBlock", "minecraft:interact_with_beacon", true},
+				{"LecternBlock", "minecraft:interact_with_lectern", true},
+				{"SmithingTableBlock", "minecraft:interact_with_smithing_table", true},
+				{"CartographyTableBlock", "minecraft:interact_with_cartography_table", true},
+				{"FletchingTableBlock", nullptr, true},
+				{"CraftingTableBlock", "minecraft:interact_with_crafting_table", true},
+				{"AnvilBlock", "minecraft:interact_with_anvil", true},
+				{"GrindstoneBlock", "minecraft:interact_with_grindstone", true},
+				{"StonecutterBlock", "minecraft:interact_with_stonecutter", true},
+				{"LoomBlock", "minecraft:interact_with_loom", true},
+				{"CampfireBlock", "minecraft:interact_with_campfire", false},
+				{"NoteBlock", "minecraft:tune_noteblock", false},
+				{"BellBlock", "minecraft:bell_ring", false},
+				{"CakeBlock", "minecraft:eat_cake_slice", false},
+				{"FlowerPotBlock", "minecraft:pot_flower", false},
+				{"JukeboxBlock", "minecraft:play_record", false},
+		};
+		for (const auto& [javaClass, stat, needsMenu] : STATS) {
+			if (!gameData.isInstanceOf(block, javaClass)) continue;
+			if (stat && (!needsMenu || menuOpened)) custom(player, gameData, stat);
+			return;
+		}
+	}
+
+	void crafted(Player& player, const ItemStack& stack, int count) {
+		if (stack.isEmpty() || count <= 0) return;
+		player.stats().award(PlayerStats::Crafted, stack.item, count);
 	}
 } // namespace Stats

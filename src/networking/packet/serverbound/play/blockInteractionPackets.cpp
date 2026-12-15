@@ -15,6 +15,7 @@
 #include "world/PlaceContext.hpp"
 #include "world/blocks/Containers.hpp"
 #include "world/inventory/Menu.hpp"
+#include "world/item/ItemDamage.hpp"
 #include "world/item/Components.hpp"
 #include "world/item/ItemUse.hpp"
 #include "world/item/ItemUseOn.hpp"
@@ -148,6 +149,16 @@ namespace {
 		bool	  removed = level.removeBlock(pos, false);
 		// Block.playerDestroy: what it drops, with the tool used (the other half of a door follows through updateShape)
 		if (removed && !creative) player.stats().award(PlayerStats::Mined, level.blocks().blockOf(state), 1); // Block.playerDestroy's BLOCK_MINED
+		// ItemStack.mineBlock: a tool counts as used and wears by its damage per block (not on blocks broken at once)
+		if (removed && !creative) {
+			int		   slot	= player.handSlot(0);
+			ItemStack& held = player.inventory().getMutable(slot);
+			const GameData::ItemProperties* props = held.isEmpty() ? nullptr : gameData.getItemProperties(held.item);
+			if (props && props->isTool) {
+				player.stats().award(PlayerStats::Used, held.item, 1);
+				if (gameData.getDestroyTime(state) != 0.0F && props->toolDamagePerBlock > 0) ItemDamage::hurtAndBreak(level, held, props->toolDamagePerBlock, &player, slot);
+			}
+		}
 		if (removed && !creative && canHarvest) {
 			Survival::causeFoodExhaustion(player, FoodData::EXHAUSTION_MINE); // Block.playerDestroy
 			level.dropResources(state, pos, &player, &tool);
@@ -305,10 +316,13 @@ void handleUseItemOnPacket(Packet& packet, Server& server) {
 		int					 state	  = level.getBlockState(hit);
 		const BlockBehavior& behavior = level.behavior(state);
 		BlockHit			 blockHit{hit, static_cast<Direction>(face), x + cursorX, y + static_cast<double>(cursorY), z + static_cast<double>(cursorZ)};
+		const Menu*			 menuBefore = player.openMenuSlot().get();
 		UseResult			 result = behavior.useItemOn(level, hit, state, player, hand, blockHit);
 		bool				 used	= result == UseResult::Success || result == UseResult::Consume;
 		if (!used && result == UseResult::TryWithEmptyHand && hand == 0) used = behavior.useWithoutItemAt(level, hit, state, player, blockHit);
 		if (used) {
+			bool menuOpened = player.openMenuSlot() && player.openMenuSlot().get() != menuBefore;
+			Stats::blockUsed(player, gameData, level.blocks().blockOf(state), menuOpened);
 			// Opening a chest, barrel... piglins guard: the ones that see it get angry
 			if (gameData.isInTag("minecraft:block", "minecraft:guarded_by_piglins", level.blocks().blockOf(state)) && player.openMenuSlot()) {
 				Piglin::angerNearby(level, player, true);

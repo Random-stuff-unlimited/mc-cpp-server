@@ -302,6 +302,7 @@ bool Turtle::isFood(const ItemStack& stack) const {
 
 void Turtle::spawnChildFromBreeding(Animal& partner) {
 	setHasEgg(true);
+	awardBreeding(partner);
 	setAge(PARENT_AGE_AFTER_BREEDING);
 	partner.setAge(PARENT_AGE_AFTER_BREEDING);
 	resetLove();

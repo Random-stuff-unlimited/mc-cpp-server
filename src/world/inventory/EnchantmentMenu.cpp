@@ -4,6 +4,7 @@
 #include "network/TextComponent.hpp"
 #include "network/buffer.hpp"
 #include "player.hpp"
+#include "world/Stats.hpp"
 #include "world/Level.hpp"
 #include "world/Xp.hpp"
 #include "world/item/Enchantments.hpp"
@@ -164,6 +165,7 @@ bool EnchantmentMenu::clickMenuButton(int id) {
 		}
 	}
 	Enchantments::set(_gameData, item, current);
+	Stats::custom(_player, _gameData, "minecraft:enchant_item"); // Player.onEnchantmentPerformed
 
 	// The lapis (not in creative), then the offers roll again with the new seed
 	if (!creative) {

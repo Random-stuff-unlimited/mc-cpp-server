@@ -7,6 +7,7 @@
 #include <utility>
 
 class GameData;
+struct ItemStack;
 class Player;
 class Server;
 
@@ -35,6 +36,11 @@ class PlayerStats {
 namespace Stats {
 	// A custom stat by name ("minecraft:jump"): awarded to the player
 	void custom(Player& player, const GameData& gameData, const char* name, int amount = 1);
+	// The stat of using a block (vanilla's blocks award it in their use): interact_with_*, open_*, inspect_* when
+	// its menu opened, play_noteblock, bell_ring... when the use did something
+	void blockUsed(Player& player, const GameData& gameData, int block, bool menuOpened);
+	// ItemStack.onCraftedBy: Stats.ITEM_CRAFTED
+	void crafted(Player& player, const ItemStack& stack, int count);
 	// ServerStatsCounter.sendStats: Award Statistics, every stat the player has
 	void send(Server& server, Player& player);
 } // namespace Stats

@@ -518,6 +518,7 @@ void Sniffer::spawnChildFromBreeding(Animal& partner) {
 	// Sniffer.spawnChildFromBreeding: an egg instead of a baby
 	playSound("minecraft:block.sniffer_egg.plop", 1.0F, (_random.nextFloat() - _random.nextFloat()) * 0.2F + 0.5F);
 	spawnAtLocation(itemOf(_level, "minecraft:sniffer_egg"));
+	awardBreeding(partner);
 	setAge(PARENT_AGE_AFTER_BREEDING);
 	partner.setAge(PARENT_AGE_AFTER_BREEDING);
 	resetLove();

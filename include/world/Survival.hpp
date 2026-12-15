@@ -47,6 +47,8 @@ namespace Survival {
 	void jumpFromGround(Level& level, Player& player);
 	// ServerPlayer.checkMovementStatistics: exhaustion of the distance moved (sprinting, swimming, in water)
 	void checkMovementStatistics(Level& level, Player& player, double dx, double dy, double dz);
+	// ServerPlayer.checkRidingStatistics: each tick, the distance its vehicle took it (minecart_one_cm, horse_one_cm...)
+	void checkRidingStatistics(Level& level, Player& player);
 	// ServerGamePacketListenerImpl.handleMovePlayer's part: jump (on the ground, now in the air and going up), then the
 	// movement. Called with the position already set, before onGround is updated
 	void onMove(Level& level, Player& player, double dx, double dy, double dz, bool packetOnGround);

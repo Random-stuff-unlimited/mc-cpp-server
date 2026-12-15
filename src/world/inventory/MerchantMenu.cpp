@@ -1,3 +1,4 @@
+#include "world/Stats.hpp"
 #include "world/inventory/MerchantMenu.hpp"
 
 #include "PacketIds.hpp"
@@ -56,6 +57,8 @@ void MerchantMenu::onTake(Slot& slot, const ItemStack& stack) {
 	ItemStack	   a	 = _payments.item(0);
 	ItemStack	   b	 = _payments.item(1);
 	if (offer.take(a, b, _gameData)) {
+		Stats::crafted(_player, stack, stack.count);
+		Stats::custom(_player, _gameData, "minecraft:traded_with_villager");
 		trader->notifyTrade(offer);
 		_payments.item(0) = a;
 		_payments.item(1) = b;

@@ -5,6 +5,7 @@
 #include "PacketIds.hpp"
 #include "network/buffer.hpp"
 #include "player.hpp"
+#include "world/Stats.hpp"
 #include "world/Combat.hpp"
 #include "world/Level.hpp"
 #include "world/PoiManager.hpp"
@@ -268,6 +269,7 @@ bool AbstractVillager::mobInteract(Player& player, int hand) {
 		return hand == 0;
 	}
 	if (hand == 1) return false; // The main hand opens it
+	if (!_type.is("WanderingTrader")) Stats::custom(player, _level.gameData(), "minecraft:talked_to_villager");
 	if (offers().empty()) {
 		setUnhappy();
 		return true;

@@ -5,6 +5,7 @@
 #include "network/packet.hpp"
 #include "network/server.hpp"
 #include "player.hpp"
+#include "world/Stats.hpp"
 #include "world/Level.hpp"
 #include "world/Shapes.hpp"
 #include "world/Survival.hpp"
@@ -286,6 +287,7 @@ bool BedBlock::useWithoutItem(Level& level, const BlockPos& clicked, int clicked
 	survival.timeSinceRest	= 0;
 	survival.sleepTimer		= 0;
 	survival.sleepingPos	= pos;
+	Stats::custom(player, level.gameData(), "minecraft:sleep_in_bed"); // ServerPlayer.startSleepInBed
 	Survival::setPose(player, Pose::Sleeping);
 	player.setPosition(pos.x + 0.5, pos.y + 0.6875, pos.z + 0.5);
 	player.setOnGround(true);
