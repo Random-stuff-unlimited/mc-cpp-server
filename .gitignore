@@ -19,3 +19,4 @@ logs
 .minecraft
 
 include/external
+__pycache__/
