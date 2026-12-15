@@ -21,6 +21,9 @@ class Raider : public Monster {
 	bool isAlliedTo(Actor& other) const;
 	bool canAttack(Actor& target) override { return !isAlliedTo(target) && Monster::canAttack(target); }
 
+	// Raid.getOminousBannerInstance: the white banner of the captains, with its patterns, name and rarity
+	static ItemStack ominousBanner(const GameData& gameData);
+
 	// ----- Patrols -----
 	bool						   isPatrolLeader() const { return _patrolLeader; }
 	void						   setPatrolLeader(bool leader);

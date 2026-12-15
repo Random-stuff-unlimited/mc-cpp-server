@@ -84,7 +84,7 @@ Les 85 types de mobs vanilla ont leur classe et leur IA (`src/world/entity/mobs`
       vagues, barre de raid, Héros du village), golems par motif (fer/neige/cuivre)
 - [x] Raids : fiole sinistre (lâchée par le capitaine, Mauvais présage I-V une fois bue), lamas du marchand en laisse
 - [x] Raids et spawners (patrouilles, marchand) sauvegardés (`village_events.json`)
-- [ ] Raids : bannière sinistre à motifs (les motifs de bannière ne sont pas portés)
+- [x] Raids : bannière sinistre à motifs (Raid.getOminousBannerInstance)
 - [x] Inventaire des chevaux/ânes/mules/lamas (`HORSE_SCREEN_OPEN`) : selle, armure/tapis, coffre ; laisses (tirer,
       casser à 10 blocs, nœud sur barrière, `SET_ENTITY_LINK`)
 - [x] Perroquets sur l'épaule (données 19/20, s'envolent en tombant, dans l'eau, en volant, en dormant, blessé, à la déconnexion)

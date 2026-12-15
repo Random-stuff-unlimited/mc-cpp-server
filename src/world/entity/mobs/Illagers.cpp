@@ -2,6 +2,7 @@
 #include "world/entity/mobs/Illagers.hpp"
 
 #include "PacketIds.hpp"
+#include "network/TextComponent.hpp"
 #include "network/buffer.hpp"
 #include "player.hpp"
 #include "world/Combat.hpp"
@@ -427,12 +428,43 @@ bool Raider::isAlliedTo(Actor& other) const {
 	return _level.gameData().isInTag("minecraft:entity_type", "minecraft:raiders", other.typeId());
 }
 
+ItemStack Raider::ominousBanner(const GameData& gameData) {
+	ItemStack banner(gameData.getStaticId("minecraft:item", "minecraft:white_banner"), 1);
+	// BannerPatternLayers.Builder.addIfRegistered
+	static const std::pair<const char*, int> layers[] = {
+			{"minecraft:rhombus", 9},		  {"minecraft:stripe_bottom", 8}, {"minecraft:stripe_center", 7}, {"minecraft:border", 8},
+			{"minecraft:stripe_middle", 15}, {"minecraft:half_horizontal", 8}, {"minecraft:circle", 8},	  {"minecraft:border", 15},
+	};
+	Buffer patterns;
+	std::vector<std::pair<int, int>> found;
+	for (const auto& [pattern, color] : layers) {
+		int id = gameData.getSyncedId("minecraft:banner_pattern", pattern);
+		if (id >= 0) found.emplace_back(id, color);
+	}
+	patterns.writeVarInt(static_cast<int32_t>(found.size()));
+	for (const auto& [id, color] : found) {
+		patterns.writeVarInt(id + 1);
+		patterns.writeVarInt(color);
+	}
+	Components::set(banner, gameData, "minecraft:banner_patterns", patterns.getData());
+	// TooltipDisplay.DEFAULT.withHidden(BANNER_PATTERNS)
+	Buffer display;
+	display.writeBool(false);
+	display.writeVarInt(1);
+	display.writeVarInt(gameData.getStaticId("minecraft:data_component_type", "minecraft:banner_patterns"));
+	Components::set(banner, gameData, "minecraft:tooltip_display", display.getData());
+	Buffer name;
+	TextComponent::writeTranslatable(name, "block.minecraft.ominous_banner", {});
+	Components::set(banner, gameData, "minecraft:item_name", name.getData());
+	Components::set(banner, gameData, "minecraft:rarity", std::vector<uint8_t>{1}); // Rarity.UNCOMMON
+	return banner;
+}
+
 void Raider::setPatrolLeader(bool leader) {
 	_patrolLeader = leader;
 	_patrolling	  = _patrolling || leader;
 	if (leader && getItemBySlot(EquipmentSlot::Head).isEmpty()) {
-		// Raid.getOminousBannerInstance: the captain's banner (here a plain white one)
-		setItemSlot(EquipmentSlot::Head, ItemStack(_level.gameData().getStaticId("minecraft:item", "minecraft:white_banner"), 1));
+		setItemSlot(EquipmentSlot::Head, ominousBanner(_level.gameData()));
 		setGuaranteedDrop(EquipmentSlot::Head);
 	}
 }

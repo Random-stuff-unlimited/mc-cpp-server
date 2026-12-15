@@ -9,6 +9,7 @@
 
 #include <cstdio>
 #include "Test.hpp"
+#include "world/item/Components.hpp"
 #include "player.hpp"
 #include "world/Combat.hpp"
 #include "world/entity/ItemEntity.hpp"
@@ -1353,6 +1354,11 @@ TEST(patrol_and_bad_omen) {
 	if (!captain) return;
 	CHECK(captain->patrolTarget().has_value());
 	CHECK(!captain->getItemBySlot(EquipmentSlot::Head).isEmpty());
+	// The ominous banner: 8 pattern layers, its own name
+	CHECK(captain->getItemBySlot(EquipmentSlot::Head).sameItemSameComponents(Raider::ominousBanner(f.data)));
+	auto patterns = Components::get(captain->getItemBySlot(EquipmentSlot::Head), f.data, "minecraft:banner_patterns");
+	CHECK(patterns && !patterns->empty() && (*patterns)[0] == 8);
+	CHECK(Components::get(captain->getItemBySlot(EquipmentSlot::Head), f.data, "minecraft:item_name").has_value());
 	Vec3 start = captain->position();
 	f.tick(200);
 	CHECK((captain->position() - start).horizontalDistanceSqr() > 4.0);
