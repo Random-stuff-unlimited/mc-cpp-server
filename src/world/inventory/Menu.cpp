@@ -1,3 +1,4 @@
+#include "world/advancements/Advancements.hpp"
 #include "world/inventory/Menu.hpp"
 #include "world/blockentity/StorageEntities.hpp"
 
@@ -516,6 +517,16 @@ void Menu::sendSlot(int slot, const ItemStack& stack) {
 
 void Menu::broadcastChanges() {
 	beforeBroadcastChanges();
+	// triggerSlotListeners: ServerPlayer's container listener, the player's inventory slots that changed
+	// (InventoryChangeTrigger); every filled one the first time
+	_lastSlots.resize(_slots.size());
+	for (size_t i = 0; i < _slots.size(); i++) {
+		const ItemStack& stack = _slots[i].item();
+		ItemStack&		 last  = _lastSlots[i];
+		if (last.count == stack.count && (stack.isEmpty() ? last.isEmpty() : last.sameItemSameComponents(stack))) continue;
+		last = stack;
+		if (_slots[i].container->storage() == &_player.inventory()) Advancements::inventoryChanged(_player, stack);
+	}
 	if (!_synchronized) {
 		sendAllDataToRemote();
 		return;

@@ -292,11 +292,12 @@ data["XpP"]		 = nbt::TagFloat(player.getXpProgress());
 		data.data.erase("previousPlayerGameType");
 		if (player.getPreviousGameMode() >= 0) data["previousPlayerGameType"] = nbt::TagInt(player.getPreviousGameMode());
 		data["seenCredits"] = nbt::TagByte(player.seenCredits());
-		// ServerRecipeBook.Packed: every recipe is known, the lists of the loaded file are kept as they were
+		// ServerRecipeBook.Packed: the recipes known, those still highlighted, the book's settings
 		TagCompound recipeBook;
 		if (const TagCompound* saved = compound(data, "recipeBook")) recipeBook = *saved;
-		putIfMissing(recipeBook, "recipes", listTag({}));
-		putIfMissing(recipeBook, "toBeDisplayed", listTag({}));
+		AdvancementState& advancements = const_cast<Player&>(player).advancementState();
+		recipeBook["recipes"]		   = listTag(TagList(std::vector<std::string>(advancements.recipes.begin(), advancements.recipes.end())));
+		recipeBook["toBeDisplayed"]	   = listTag(TagList(std::vector<std::string>(advancements.highlight.begin(), advancements.highlight.end())));
 		for (size_t type = 0; type < RECIPE_BOOK_KEYS.size(); type++) { // optionalFieldOf(key, false): only when true
 			auto [open, filtering] = RECIPE_BOOK_KEYS[type];
 			recipeBook.data.erase(open);
@@ -412,6 +413,16 @@ data["XpP"]		 = nbt::TagFloat(player.getXpProgress());
 		std::array<bool, 8>& settings = player.recipeBookSettings();
 		settings.fill(false);
 		if (const TagCompound* recipeBook = compound(data, "recipeBook")) {
+			AdvancementState& advancements = player.advancementState();
+			advancements.recipes.clear();
+			advancements.highlight.clear();
+			for (const char* key : {"recipes", "toBeDisplayed"}) {
+				if (const TagList* ids = list(*recipeBook, key)) {
+					for (const nbt::Tag& id : ids->data) {
+						if (const auto* text = std::get_if<nbt::TagString>(&id.data)) (std::string(key) == "recipes" ? advancements.recipes : advancements.highlight).insert(*text);
+					}
+				}
+			}
 			for (size_t type = 0; type < RECIPE_BOOK_KEYS.size(); type++) {
 				settings[type * 2]	   = boolOr(*recipeBook, RECIPE_BOOK_KEYS[type].first, false);
 				settings[type * 2 + 1] = boolOr(*recipeBook, RECIPE_BOOK_KEYS[type].second, false);

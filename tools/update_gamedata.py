@@ -33,6 +33,7 @@ and writes compact JSON files the server loads at startup:
     resources/gamedata/block_loot_tables.json  loot table of each block (what it drops), as in the game's data
     resources/gamedata/tree_features.json      trees (configured features of type minecraft:tree), as in the game's data
     resources/gamedata/recipes.json            recipes, as in the game's data
+    resources/gamedata/advancements.json       advancements (criteria, display, rewards), as in the game's data
     resources/gamedata/items.json              per item: max_stack_size, equipment_slot, tool_rules, can_destroy_blocks_in_creative, fire_resistant, crafting_remainder,
                                                food, consumable, use_remainder (components as in the reports), equip_sound and swappable (equippable),
                                                blocks_attacks and combat stats (attack_damage,
@@ -91,6 +92,11 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "resources" / "gamedata"
 PACKET_IDS_HEADER = ROOT / "include" / "network" / "PacketIds.hpp"
 
+
+
+def read_advancements(folder):
+    """The advancements of a data folder (data/minecraft/advancement), by name: "minecraft:story/root"..."""
+    return {"minecraft:" + f.relative_to(folder).with_suffix("").as_posix(): json.load(open(f)) for f in sorted(folder.rglob("*.json"))}
 
 def fetch_json(url):
     with urllib.request.urlopen(url) as r:
@@ -397,6 +403,8 @@ def main():
     # Recipes (crafting, cooking, stonecutting, smithing...), by name
     recipes = {"minecraft:" + f.stem: json.load(open(f)) for f in sorted((data / "recipe").glob("*.json"))}
     write("recipes.json", recipes)
+    # Advancements (story/, nether/, recipes/...), by name ("minecraft:story/mine_stone")
+    write("advancements.json", read_advancements(data / "advancement"))
     write_entity_data(extracted, data, reports)
     overrides = OUT_DIR / "overrides.json"
     if not overrides.exists():

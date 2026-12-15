@@ -1,3 +1,5 @@
+#include "world/advancements/Advancements.hpp"
+#include "world/item/Recipes.hpp"
 #include "network/PluginChannels.hpp"
 #include "world/SpectatorCamera.hpp"
 #include "world/Stats.hpp"
@@ -244,8 +246,20 @@ void handlePlayState(Packet* packet, Server& server) {
 	case PacketId::Play::Serverbound::RECIPE_BOOK_CHANGE_SETTINGS:
 		handleRecipeBookChangeSettingsPacket(*packet, server);
 		break;
-	case PacketId::Play::Serverbound::RECIPE_BOOK_SEEN_RECIPE:
-		break; // Highlights aren't kept: every recipe is known from the start
+	case PacketId::Play::Serverbound::RECIPE_BOOK_SEEN_RECIPE: {
+		// ServerRecipeBook.removeHighlight: the recipe (its display id) seen in the book
+		int display = packet->getData().readVarInt();
+		if (const RecipeManager::DisplayInfo* info = server.levelOf(*player).recipes().display(display); info && info->recipe) {
+			player->advancementState().highlight.erase(info->recipe->id);
+		}
+		break;
+	}
+	case PacketId::Play::Serverbound::SEEN_ADVANCEMENTS: {
+		int			action = packet->getData().readVarInt();
+		std::string tab	   = action == 0 ? packet->getData().readString() : std::string();
+		Advancements::handleSeen(*player, action, tab);
+		break;
+	}
 	case PacketId::Play::Serverbound::PLAYER_INPUT: {
 		// The keys held: forward, backward, left, right, jump, sneak (0x20), sprint
 		uint8_t keys = packet->getData().readUByte();

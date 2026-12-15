@@ -1,3 +1,4 @@
+#include "world/advancements/Advancements.hpp"
 #include "ConsoleInput.hpp"
 #include "config.hpp"
 #include "Commands.hpp"
@@ -284,7 +285,12 @@ void Server::tick(bool worldRuns) {
 	}
 	// ServerPlayer.tick: the open menu's changes (the inventory's by default)
 	for (const auto& player : _gamePlayers) {
-		if (!player->isDisconnected() && player->level()) Menus::tick(*player, *player->level());
+		if (!player->isDisconnected() && player->level()) {
+			Menus::tick(*player, *player->level());
+			// PlayerAdvancements: the tick trigger, then what changed to the client
+			Advancements::trigger(*player, "minecraft:tick", [](const nlohmann::json&) { return true; });
+			Advancements::flush(*player);
+		}
 	}
 	for (const auto& player : _gamePlayers) {
 		int sequence = player->takeBlockChangesAck();
@@ -571,6 +577,15 @@ void Server::savePlayer(const Player& player) {
 		std::filesystem::create_directories(file.parent_path(), error);
 		std::ofstream out(file);
 		if (out) out << text << "\n";
+	});
+	// <world>/advancements/<uuid>.json
+	std::filesystem::path advancementsFile = _world->directory() / "advancements" / (player.getUUID().toString() + ".json");
+	std::string			  advancements	   = Advancements::toJson(player, _gameData);
+	_world->submitSave([advancementsFile, advancements] {
+		std::error_code error;
+		std::filesystem::create_directories(advancementsFile.parent_path(), error);
+		std::ofstream out(advancementsFile);
+		if (out) out << advancements << "\n";
 	});
 }
 

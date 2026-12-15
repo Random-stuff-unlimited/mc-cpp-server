@@ -1,3 +1,4 @@
+#include "world/advancements/Advancements.hpp"
 #include "PacketIds.hpp"
 #include "network/buffer.hpp"
 #include "network/packet.hpp"
@@ -87,9 +88,8 @@ void handleContainerSlotStateChangedPacket(Packet& packet, Server& server) {
 	if (auto* crafter = dynamic_cast<CrafterMenu*>(&menu)) crafter->crafter().setSlotState(slot, enabled);
 }
 
-// The recipe book. Recipes aren't unlocked by advancements yet (there are none): every player knows them all
-
-// ServerRecipeBook.sendInitialRecipeBook: the book's settings, then every recipe (replacing what the client had)
+// ServerRecipeBook.sendInitialRecipeBook: the book's settings, then the recipes the player knows (replacing what the
+// client had), unlocked by advancements
 void sendInitialRecipeBook(Packet& packet, Server& server) {
 	Player& player = *packet.getPlayer();
 	Buffer	settings;
@@ -97,11 +97,12 @@ void sendInitialRecipeBook(Packet& packet, Server& server) {
 	packet.sendPacket(PacketId::Play::Clientbound::RECIPE_BOOK_SETTINGS, settings, server);
 
 	const std::vector<RecipeManager::DisplayInfo>& displays = server.levelOf(*packet.getPlayer()).recipes().displays();
+	std::vector<int>							   known	= Advancements::knownDisplays(player);
 	Buffer										   add;
-	add.writeVarInt(static_cast<int32_t>(displays.size()));
-	for (const RecipeManager::DisplayInfo& display : displays) {
-		add.writeBytes(display.entry);
-		add.writeByte(0); // Flags: no notification, no highlight
+	add.writeVarInt(static_cast<int32_t>(known.size()));
+	for (int id : known) {
+		add.writeBytes(displays[id].entry);
+		add.writeByte(player.advancementState().highlight.count(displays[id].recipe->id) ? 2 : 0); // Highlighted until seen
 	}
 	add.writeBool(true); // Replace
 	packet.sendPacket(PacketId::Play::Clientbound::RECIPE_BOOK_ADD, add, server);

@@ -59,6 +59,8 @@ namespace Commands {
 	void registerTeam();
 	// transfer, playsound, stopsound, rotate
 	void registerSoundCommands();
+	// advancement, recipe
+	void registerAdvancement();
 } // namespace Commands
 
 #endif

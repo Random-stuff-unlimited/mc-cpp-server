@@ -1,3 +1,6 @@
+#include "world/Level.hpp"
+#include "world/advancements/Advancements.hpp"
+#include "world/item/Recipes.hpp"
 #include "Commands.hpp"
 
 #include "commands/CommandSupport.hpp"
@@ -209,6 +212,20 @@ namespace {
 			return t.literal("enchant", false, {t.players("targets", false, false, {t.argument("enchantment", "minecraft:resource", true, {level}, std::move(registry))})});
 		}
 		if (name == "help") return t.literal("help", true, {t.askServer(t.word("command", true))});
+		if (name == "advancement") {
+			auto id = [&](bool executable, std::vector<int> children = {}) {
+				return t.askServer(t.argument("advancement", "minecraft:resource_location", executable, std::move(children)));
+			};
+			std::vector<int> modes = {t.literal("everything", true), t.literal("only", false, {id(true, {t.askServer(t.word("criterion", true))})})};
+			for (const char* mode : {"from", "through", "until"}) modes.push_back(t.literal(mode, false, {id(true)}));
+			return t.literal("advancement", false, {t.literal("grant", false, {t.players("targets", false, false, modes)}),
+													 t.literal("revoke", false, {t.players("targets", false, false, modes)})});
+		}
+		if (name == "recipe") {
+			auto recipe = [&] { return t.askServer(t.argument("recipe", "minecraft:resource_location", true)); };
+			return t.literal("recipe", false, {t.literal("give", false, {t.players("targets", false, false, {recipe()})}),
+												t.literal("take", false, {t.players("targets", false, false, {recipe()})})});
+		}
 		// The admin commands: player names (GameProfileArgument), a free reason (MessageArgument)
 		auto message = [&](const char* arg) { return t.argument(arg, "minecraft:message", true); };
 		auto profile = [&](const char* arg, bool executable, std::vector<int> children = {}) {
@@ -321,6 +338,31 @@ namespace Commands {
 				if (canUse(player, command) && command.name.rfind(word, 0) == 0) matches.push_back(command.name);
 			}
 		}
+		// advancement grant|revoke <targets> <mode> <advancement> [<criterion>], recipe give|take <targets> <recipe>
+		std::vector<std::string> words;
+		for (size_t from = 1, space; from <= text.size(); from = space + 1) {
+			space = text.find(' ', from);
+			if (space == std::string::npos) space = text.size();
+			words.push_back(text.substr(from, space - from));
+		}
+		const GameData& gameData = player.level() ? player.level()->gameData() : server.getGameData();
+		auto			 offer	 = [&](const std::string& id) {
+			  std::string shortId = id.rfind("minecraft:", 0) == 0 ? id.substr(10) : id;
+			  if (id.rfind(word, 0) == 0 || shortId.rfind(word, 0) == 0) matches.push_back(id);
+		};
+		if (words.size() == 5 && words[0] == "advancement" && words[3] != "everything") {
+			for (const Advancement& advancement : AdvancementTree::of(gameData).all()) offer(advancement.id);
+		} else if (words.size() == 6 && words[0] == "advancement" && words[3] == "only") {
+			int index = AdvancementTree::of(gameData).indexOf(words[4]);
+			if (index >= 0) {
+				for (const Advancement::Criterion& criterion : AdvancementTree::of(gameData).all()[index].criteria) offer(criterion.name);
+			}
+		} else if (words.size() == 4 && words[0] == "recipe" && player.level()) {
+			for (const auto& display : player.level()->recipes().displays()) {
+				if (display.recipe && (matches.empty() || matches.back() != display.recipe->id)) offer(display.recipe->id);
+			}
+		}
+		if (matches.size() > 200) matches.resize(200);
 		// ClientboundCommandSuggestionsPacket: the range replaced (in the text as typed, '/' included), then the entries
 		Buffer buf;
 		buf.writeVarInt(transaction);

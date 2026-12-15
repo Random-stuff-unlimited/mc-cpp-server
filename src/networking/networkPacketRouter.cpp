@@ -1,3 +1,4 @@
+#include "world/advancements/Advancements.hpp"
 #include "Commands.hpp"
 #include "PacketIds.hpp"
 #include "logger.hpp"
@@ -83,6 +84,7 @@ void enterPlay(Packet* packet, Server& server) {
 	player->setPosition(spawn.x, spawn.y, spawn.z);
 	player->setLevel(&server.getLevel());
 	player->stats().load(server.getWorld().directory() / "stats" / (player->getUUID().toString() + ".json"), server.getGameData());
+	Advancements::load(*player, server.getGameData(), server.getWorld().directory() / "advancements" / (player->getUUID().toString() + ".json"));
 	if (std::optional<nbt::TagCompound> saved = server.getPlayerData().load(player->getUUID())) {
 		PlayerData::load(*player, *saved, server.getGameData(), defaultGameMode);
 		std::string dimension = PlayerData::dimension(*saved);

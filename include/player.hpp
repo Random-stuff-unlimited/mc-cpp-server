@@ -1,6 +1,7 @@
 #ifndef PLAYER_HPP
 #define PLAYER_HPP
 
+#include "world/advancements/Advancements.hpp"
 #include "world/Stats.hpp"
 #include "lib/JavaRandom.hpp"
 #include "lib/UUID.hpp"
@@ -227,6 +228,7 @@ class Player : public Actor, public std::enable_shared_from_this<Player>, public
 	bool				  _seenCredits		 = false;
 	bool				  _wonGame			 = false;
 	int					  _teleportId		 = 0; // Teleport id of the last Synchronize Player Position, echoed by Accept Teleportation
+	AdvancementState	  _advancements;
 	std::array<bool, 8>	  _recipeBookSettings{}; // RecipeBookSettings: open and filtering, for crafting, furnace, blast furnace, smoker
 	// The playerdata file this player was loaded from: written back with our values over it, so what the server
 	// doesn't simulate yet (attributes, effects, advancements' data...) isn't lost. Null for a new player
@@ -274,6 +276,7 @@ class Player : public Actor, public std::enable_shared_from_this<Player>, public
 
 	// The dimension the player is in (null before it enters the game). Changed by Server::changeDimension
 	Level*	 level() const { return _level; }
+	Server&	 server() const { return _server; }
 	void	 setLevel(Level* level) { _level = level; }
 
 	GameMode getGameMode() const { return _gameMode; }
@@ -352,6 +355,8 @@ class Player : public Actor, public std::enable_shared_from_this<Player>, public
 	// A new teleport id for the next Synchronize Player Position
 	int						nextTeleportId() { return ++_teleportId; }
 	std::array<bool, 8>&	recipeBookSettings() { return _recipeBookSettings; }
+	// Its advancements and known recipes (PlayerAdvancements, ServerRecipeBook)
+	AdvancementState&		advancementState() { return _advancements; }
 	const std::array<bool, 8>& recipeBookSettings() const { return _recipeBookSettings; }
 	const std::array<ItemStack, 27>& enderChest() const { return _enderChest; }
 	const std::shared_ptr<const nbt::TagCompound>& savedData() const { return _savedData; }

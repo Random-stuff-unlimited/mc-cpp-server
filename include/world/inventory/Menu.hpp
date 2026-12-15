@@ -203,6 +203,7 @@ class Menu {
 	ItemStack				 _carried;
 	int						 _stateId = 0;
 	std::vector<RemoteSlot>	 _remoteSlots;
+	std::vector<ItemStack>	 _lastSlots; // What the slot listeners saw (lastSlots): InventoryChangeTrigger
 	RemoteSlot				 _remoteCarried;
 	bool					 _suppressRemoteUpdates = false;
 	bool					 _synchronized			= false;
