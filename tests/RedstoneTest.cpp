@@ -2,6 +2,8 @@
 #include "Test.hpp"
 #include "player.hpp"
 #include "world/PlaceContext.hpp"
+#include "world/Stats.hpp"
+#include "world/blocks/NoteBlock.hpp"
 
 namespace {
 	constexpr int Y = LevelFixture::SURFACE + 1; // First air layer, on grass
@@ -213,4 +215,37 @@ TEST(redstone_facing_placement) {
 	CHECK(place("minecraft:furnace", 90.0F, 70.0F, Direction::Up) == "minecraft:furnace[facing=east,lit=false]");
 	CHECK(place("minecraft:hopper", 0.0F, 0.0F, Direction::West) == "minecraft:hopper[enabled=true,facing=east]");
 	CHECK(place("minecraft:hopper", 0.0F, 0.0F, Direction::Up) == "minecraft:hopper[enabled=true,facing=down]");
+}
+
+// A note block: its instrument from the block below (a head on top wins), tuned by using it, powered by a lever
+TEST(note_block) {
+	LevelFixture f;
+	auto instrument = [&](const char* block) { return NoteBlock::instrumentOf(f.data, f.data.getStaticId("minecraft:block", block)); };
+	CHECK(instrument("minecraft:stone") == "basedrum");
+	CHECK(instrument("minecraft:oak_planks") == "bass");
+	CHECK(instrument("minecraft:sand") == "snare");
+	CHECK(instrument("minecraft:white_wool") == "guitar");
+	CHECK(instrument("minecraft:glass") == "hat");
+	CHECK(instrument("minecraft:gold_block") == "bell");
+	CHECK(instrument("minecraft:dirt") == "harp");
+	CHECK(instrument("minecraft:torch") == "harp");
+	CHECK(instrument("minecraft:zombie_wall_head") == "zombie");
+	CHECK(instrument("minecraft:wither_skeleton_skull") == "wither_skeleton");
+
+	auto player = std::make_shared<Player>("Bob", PlayerState::Play, -1, f.server);
+	f.set(0, Y, 0, "minecraft:note_block[instrument=harp,note=0,powered=false]");
+	f.set(0, Y - 1, 0, "minecraft:oak_planks"); // The shape update below sets the instrument
+	CHECK(f.nameAt(0, Y, 0) == "minecraft:note_block[instrument=bass,note=0,powered=false]");
+	use(f, *player, 0, Y, 0);
+	CHECK(f.nameAt(0, Y, 0) == "minecraft:note_block[instrument=bass,note=1,powered=false]");
+	f.set(0, Y + 1, 0, "minecraft:creeper_head[powered=false,rotation=0]");
+	CHECK(f.nameAt(0, Y, 0) == "minecraft:note_block[instrument=creeper,note=1,powered=false]");
+	f.set(1, Y, 0, LEVER_OFF);
+	use(f, *player, 1, Y, 0);
+	f.tick(1);
+	CHECK(f.nameAt(0, Y, 0) == "minecraft:note_block[instrument=creeper,note=1,powered=true]");
+	// Hit by a survival player: play_noteblock
+	int state = f.at(0, Y, 0);
+	f.level->behavior(state).attack(*f.level, {0, Y, 0}, state, *player);
+	CHECK_EQ(player->stats().get(PlayerStats::Custom, f.data.getStaticId("minecraft:custom_stat", "minecraft:play_noteblock")), 1);
 }

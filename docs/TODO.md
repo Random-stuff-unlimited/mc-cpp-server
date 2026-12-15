@@ -143,7 +143,7 @@ Les 85 types de mobs vanilla ont leur classe et leur IA (`src/world/entity/mobs`
       kills, blocs minés, objets ramassés/jetés/posés, mobs tués / tué par
 - [x] Statistiques : objets fabriqués, outils utilisés/cassés (usure des outils et armes), dégâts infligés/subis,
       interactions (coffres, fours…), trajets en monture, élytres, reproduction, enchantement, lit, villageois
-- [ ] Bloc musical (note block) : notes, instruments, `play_noteblock`/`tune_noteblock`
+- [x] Bloc musical (note block) : notes, instruments (déduits du nom et du matériau du bloc), redstone, têtes de mob
 - [x] Scoreboard : `/scoreboard` (objectifs, scores, affichage), `SET_SCORE`, `SET_OBJECTIVE`, `SET_DISPLAY_OBJECTIVE`,
       `RESET_SCORE`, critères deathCount/playerKillCount/totalKillCount/health/food/level/xp/air/armor, `scoreboard.json`
 - [x] Équipes : `/team` (couleur, préfixe/suffixe, tir allié, pseudos, collision), `SET_PLAYER_TEAM`, sauvegarde

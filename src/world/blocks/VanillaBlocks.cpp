@@ -20,6 +20,7 @@
 #include "world/blocks/LiquidBlock.hpp"
 #include "world/blocks/Pistons.hpp"
 #include "world/blocks/ProcessingBlocks.hpp"
+#include "world/blocks/NoteBlock.hpp"
 #include "world/blocks/Redstone.hpp"
 #include "world/blocks/StorageBlocks.hpp"
 #include "world/blocks/Vegetation.hpp"
@@ -213,6 +214,7 @@ void registerVanillaBlocks(Level& level, const GameData& gameData) {
 			{"GrindstoneBlock", [context, ids](int) { return std::make_unique<GrindstoneBlock>(context, ids); }},
 			{"CraftingTableBlock", [context, ids](int) { return std::make_unique<CraftingTableBlock>(context, ids); }},
 			{"LightningRodBlock", [context, ids](int) { return std::make_unique<LightningRodBlock>(context, ids); }},
+			{"NoteBlock", [context, ids](int) { return std::make_unique<NoteBlock>(context, ids); }},
 			{"BeaconBlock", [context, ids](int) { return std::make_unique<BeaconBlock>(context, ids); }},
 			{"EnchantingTableBlock", [context, ids](int) { return std::make_unique<EnchantingTableBlock>(context, ids); }},
 			{"AnvilBlock", [context, ids](int) { return std::make_unique<AnvilBlock>(context, ids); }},

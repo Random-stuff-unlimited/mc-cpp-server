@@ -234,13 +234,20 @@ void handlePlayerActionPacket(Packet& packet, Server& server) {
 		// Level.mayInteract: not beyond the world border
 		if (!canBuild || !inReach(player, x, y, z) || !level.hasChunkAt({x, y, z}) || !level.world().border().isWithinBounds(x, z, level.getGameTime())) {
 			refused = true;
-		} else if (player.getGameMode() == GameMode::Creative ||
-				   (!level.blocks().isAir(state) && Survival::destroyProgress(level, player, state) >= 1.0F)) {
-			// Instant break ("insta mine"): always in creative, and when one tick is enough (flowers, torches, stone with
-			// a fast enough tool...)
+		} else if (player.getGameMode() == GameMode::Creative) {
 			refused = !breakBlock(player, server, x, y, z);
 		} else {
-			player.startDigging(x, y, z, level.getGameTime()); // Broken on FINISH_DIGGING
+			// BlockState.attack (a note block plays), then an instant break ("insta mine") when one tick is enough
+			// (flowers, torches, stone with a fast enough tool...)
+			if (!level.blocks().isAir(state)) {
+				level.behavior(state).attack(level, {x, y, z}, state, player);
+				state = level.getBlockState({x, y, z});
+			}
+			if (!level.blocks().isAir(state) && Survival::destroyProgress(level, player, state) >= 1.0F) {
+				refused = !breakBlock(player, server, x, y, z);
+			} else {
+				player.startDigging(x, y, z, level.getGameTime()); // Broken on FINISH_DIGGING
+			}
 		}
 	} else if (status == FINISH_DIGGING) {
 		// ServerPlayerGameMode.handleBlockBreakAction(STOP_DESTROY_BLOCK): the time spent digging must match the block's

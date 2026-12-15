@@ -93,6 +93,8 @@ class BlockBehavior {
 	virtual UseResult useItemOn(Level& level, const BlockPos& pos, int state, Player& player, int hand, const BlockHit& hit) const;
 	// An entity or a player is in its cell (pressure plates, hoppers, fire, portals...)
 	virtual void entityInside(Level& level, const BlockPos& pos, int state, Actor* actor) const;
+	// A survival player starts hitting it (BlockBehaviour.attack): a note block plays
+	virtual void attack(Level&, const BlockPos&, int, Player&) const {}
 	// A player is about to break it (Block.playerWillDestroy)
 	virtual void playerWillDestroy(Level& level, const BlockPos& pos, int state, Player& player) const;
 	// shouldChangedStateKeepBlockEntity: this block keeps the block entity of the one it replaces (copper chests
