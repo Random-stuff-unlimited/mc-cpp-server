@@ -156,6 +156,8 @@ Les 85 types de mobs vanilla ont leur classe et leur IA (`src/world/entity/mobs`
 - [x] Cartes : carte vide → carte remplie, dessin autour du joueur qui la tient (relief, profondeur d'eau, Nether),
       marqueurs des joueurs, `MAP_ITEM_DATA`, `data/map_<id>.json`, table de cartographie (agrandir, verrouiller, copier) ;
       couleurs des blocs : `map_color` des données de jeu (extracteur), sinon déduites du nom du bloc
+- [x] Métier à tisser : bannière + teinture (+ motif), liste des motifs (tags `no_item_required`, `pattern_item/*`),
+      6 couches au plus ; composant `banner_patterns` (réseau et NBT) ; bannières posées avec leurs motifs et leur nom
 - [ ] Cartes : bannières et cadres sur la carte, cartes d'exploration, recettes spéciales (copie et agrandissement au
       établi), régénérer `blocks.json` avec `map_color`
 - [x] `SET_DEFAULT_SPAWN_POSITION` (compass qui pointe le spawn)

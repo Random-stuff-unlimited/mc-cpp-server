@@ -92,6 +92,22 @@ class DecoratedPotBlockEntity : public BlockEntity, public Container {
 	const GameData* _gameData = nullptr; // For the update tag, which may be written before it is in the level
 };
 
+// BannerBlockEntity: the patterns of a banner (minecraft:banner_patterns as on the network) and its custom name (a
+// text component as network NBT, empty if none), taken from the item placed and given back to the item dropped
+class BannerBlockEntity : public BlockEntity {
+  public:
+	explicit BannerBlockEntity(const BlockPos& pos) : BlockEntity("minecraft:banner", pos) {}
+
+	void save(BlockEntityWriter& out) const override;
+	void load(BlockEntityReader& in) override;
+	void writeUpdateTag(std::vector<uint8_t>& out) const override;
+	bool hasUpdatePacket() const override { return true; }
+
+	std::vector<uint8_t> patterns;
+	std::vector<uint8_t> customName;
+	const GameData*		 gameData = nullptr; // For the update tag, which may be written before it is in the level
+};
+
 // JukeboxSong: a song of the minecraft:jukebox_song registry (JukeboxSongs.bootstrap)
 struct JukeboxSong {
 	const char* name;			 // "minecraft:cat"

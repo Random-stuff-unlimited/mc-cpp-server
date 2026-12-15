@@ -209,6 +209,7 @@ void registerVanillaBlocks(Level& level, const GameData& gameData) {
 			{"ChestBlock", [context, ids](int) { return std::make_unique<ChestBlock>(context, ids, ChestBlock::Kind::Chest); }},
 			{"BarrelBlock", [context, ids](int) { return std::make_unique<BarrelBlock>(context, ids); }},
 			{"FletchingTableBlock", nullptr}, // A CraftingTableBlock that opens nothing
+			{"LoomBlock", [context, ids](int) { return std::make_unique<LoomBlock>(context, ids); }},
 			{"CartographyTableBlock", [context, ids](int) { return std::make_unique<CartographyTableBlock>(context, ids); }},
 			{"SmithingTableBlock", [context, ids](int) { return std::make_unique<SmithingTableBlock>(context, ids); }},
 			{"StonecutterBlock", [context, ids](int) { return std::make_unique<StonecutterBlock>(context, ids); }},

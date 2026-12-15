@@ -537,6 +537,198 @@ void CartographyTableMenu::removed() {
 	clearContainer(_inputs);
 }
 
+// ===== Loom =====
+
+namespace {
+	const char* DYE_COLORS[] = {"white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
+								"light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black"};
+
+	// minecraft:banner_patterns, as on the network: VarInt count, then per layer the pattern (holder: id + 1) and the color
+	std::vector<std::pair<int, int>> decodeLayers(const std::vector<uint8_t>& value) {
+		std::vector<std::pair<int, int>> layers;
+		Buffer							 buf(value);
+		try {
+			int count = buf.readVarInt();
+			for (int i = 0; i < count; i++) {
+				int pattern = buf.readVarInt() - 1;
+				if (pattern < 0) return {}; // An inline pattern: not ours
+				layers.emplace_back(pattern, buf.readVarInt());
+			}
+		} catch (const std::exception&) {
+			return {};
+		}
+		return layers;
+	}
+	std::vector<uint8_t> encodeLayers(const std::vector<std::pair<int, int>>& layers) {
+		Buffer buf;
+		buf.writeVarInt(static_cast<int32_t>(layers.size()));
+		for (const auto& [pattern, color] : layers) {
+			buf.writeVarInt(pattern + 1);
+			buf.writeVarInt(color);
+		}
+		return buf.getData();
+	}
+} // namespace
+
+LoomMenu::LoomMenu(Level& level, Player& player, PlayerInventory& inventory, int containerId, const BlockPos& pos)
+	: Menu(level, player, containerId, "minecraft:loom"), _inventory(inventory), _pos(pos) {
+	addSlot(_inputs, 0).placeRule = [this](const ItemStack& stack) { return isBanner(stack); };
+	addSlot(_inputs, 1).placeRule = [this](const ItemStack& stack) { return dyeColor(stack) >= 0; };
+	addSlot(_inputs, 2).placeRule = [this](const ItemStack& stack) { return isPatternItem(stack); };
+	addSlot(_result, 0, Slot::Kind::Result);
+	addInventorySlots(*this, _inventory, [this](Container& container, int slot) { addSlot(container, slot); });
+	addDataSlots(1);
+	_inputs.changed = [this] { slotsChanged(); };
+}
+
+bool LoomMenu::isBanner(const ItemStack& stack) const { return !stack.isEmpty() && _gameData.isInTag("minecraft:item", "minecraft:banners", stack.item); }
+
+int LoomMenu::dyeColor(const ItemStack& stack) const {
+	if (stack.isEmpty()) return -1;
+	const std::string& name = _gameData.getStaticName("minecraft:item", stack.item);
+	for (int i = 0; i < 16; i++) {
+		if (name == std::string("minecraft:") + DYE_COLORS[i] + "_dye") return i;
+	}
+	return -1;
+}
+
+bool LoomMenu::isPatternItem(const ItemStack& stack) const {
+	if (stack.isEmpty()) return false;
+	const std::string& name = _gameData.getStaticName("minecraft:item", stack.item);
+	return name.size() > 15 && name.compare(name.size() - 15, 15, "_banner_pattern") == 0;
+}
+
+std::vector<int> LoomMenu::selectablePatterns(const ItemStack& patternItem) const {
+	// The item's minecraft:provides_banner_patterns: the tag pattern_item/<name> ("flower" for flower_banner_pattern)
+	std::string tag = "minecraft:no_item_required";
+	if (!patternItem.isEmpty()) {
+		std::string name = _gameData.getStaticName("minecraft:item", patternItem.item);
+		name			 = name.substr(10, name.size() - 10 - 15);
+		tag				 = "minecraft:pattern_item/" + name;
+	}
+	for (const GameData::RegistryTags& tags : _gameData.getTags()) {
+		if (tags.registry != "minecraft:banner_pattern") continue;
+		for (const auto& [tagName, entries] : tags.tags) {
+			if (tagName == tag) return entries;
+		}
+	}
+	return {};
+}
+
+void LoomMenu::slotsChanged() {
+	const ItemStack& banner	 = _inputs.item(0);
+	const ItemStack& dye	 = _inputs.item(1);
+	const ItemStack& pattern = _inputs.item(2);
+	if (banner.isEmpty() || dye.isEmpty()) {
+		_result.setItem(0, ItemStack());
+		_patterns.clear();
+		_selected = -1;
+		return;
+	}
+	bool			 valid	  = _selected >= 0 && _selected < static_cast<int>(_patterns.size());
+	std::vector<int> previous = _patterns;
+	_patterns				  = selectablePatterns(pattern);
+	int chosen				  = -1;
+	if (_patterns.size() == 1) {
+		_selected = 0;
+		chosen	  = _patterns[0];
+	} else if (!valid) {
+		_selected = -1;
+	} else {
+		// The same pattern, wherever it is in the new list
+		auto it	  = std::find(_patterns.begin(), _patterns.end(), previous[static_cast<size_t>(_selected)]);
+		_selected = it == _patterns.end() ? -1 : static_cast<int>(it - _patterns.begin());
+		if (_selected >= 0) chosen = *it;
+	}
+	if (chosen >= 0) {
+		std::optional<std::vector<uint8_t>> layers = Components::get(banner, _gameData, "minecraft:banner_patterns");
+		if (layers && decodeLayers(*layers).size() >= 6) {
+			_selected = -1;
+			_result.setItem(0, ItemStack());
+		} else {
+			setupResult(chosen);
+		}
+	} else {
+		_result.setItem(0, ItemStack());
+	}
+}
+
+void LoomMenu::setupResult(int pattern) {
+	ItemStack							banner = _inputs.item(0).copyWithCount(1);
+	std::optional<std::vector<uint8_t>> value  = Components::get(banner, _gameData, "minecraft:banner_patterns");
+	std::vector<std::pair<int, int>>	layers = value ? decodeLayers(*value) : std::vector<std::pair<int, int>>{};
+	layers.emplace_back(pattern, dyeColor(_inputs.item(1)));
+	Components::set(banner, _gameData, "minecraft:banner_patterns", encodeLayers(layers));
+	if (!banner.sameItemSameComponents(_result.item(0)) || _result.item(0).count != 1) _result.setItem(0, banner);
+}
+
+bool LoomMenu::clickMenuButton(int id) {
+	if (id < 0 || id >= static_cast<int>(_patterns.size())) return false;
+	_selected = id;
+	setupResult(_patterns[static_cast<size_t>(id)]);
+	return true;
+}
+
+void LoomMenu::onTake(Slot& slot, const ItemStack& stack) {
+	if (slot.kind != Slot::Kind::Result) {
+		Menu::onTake(slot, stack);
+		return;
+	}
+	for (int i = 0; i < 2; i++) {
+		ItemStack& input = _inputs.item(i);
+		if (input.isEmpty()) continue;
+		input.shrink(1);
+		if (input.isEmpty()) input = ItemStack();
+	}
+	if (_inputs.item(0).isEmpty() || _inputs.item(1).isEmpty()) _selected = -1;
+	_inputs.setChanged();
+	int64_t time = _level.getGameTime();
+	if (_lastSound != time) {
+		_level.playSound(nullptr, _pos, "minecraft:ui.loom.take_result", Level::SoundSource::Blocks);
+		_lastSound = time;
+	}
+}
+
+ItemStack LoomMenu::quickMoveStack(int index) {
+	Slot& slot = _slots[index];
+	if (!slot.hasItem()) return {};
+	ItemStack& stack	= slot.item();
+	ItemStack  original = stack;
+	if (index == 3) {
+		if (!moveItemStackTo(stack, 4, 40, true)) return {};
+	} else if (index > 3) {
+		if (isBanner(stack)) {
+			if (!moveItemStackTo(stack, 0, 1, false)) return {};
+		} else if (dyeColor(stack) >= 0) {
+			if (!moveItemStackTo(stack, 1, 2, false)) return {};
+		} else if (isPatternItem(stack)) {
+			if (!moveItemStackTo(stack, 2, 3, false)) return {};
+		} else if (index < 31) {
+			if (!moveItemStackTo(stack, 31, 40, false)) return {};
+		} else if (!moveItemStackTo(stack, 4, 31, false)) {
+			return {};
+		}
+	} else if (!moveItemStackTo(stack, 4, 40, false)) {
+		return {};
+	}
+	if (stack.isEmpty()) slot.set(ItemStack());
+	slot.setChanged();
+	if (stack.count == original.count) return {};
+	ItemStack taken = original;
+	taken.count		= original.count - stack.count;
+	onTake(slot, taken);
+	broadcastChanges();
+	return original;
+}
+
+bool LoomMenu::stillValid() { return stillUsable(_level, _player, _pos, "minecraft:loom"); }
+
+void LoomMenu::removed() {
+	Menu::removed();
+	_result.removeItemNoUpdate(0);
+	clearContainer(_inputs);
+}
+
 namespace Menus {
 	namespace {
 		template <typename T> void openWorkstation(Player& player, Level& level, const BlockPos& pos, const char* title) {
@@ -548,6 +740,7 @@ namespace Menus {
 		}
 	} // namespace
 
+	void openLoom(Player& player, Level& level, const BlockPos& pos) { openWorkstation<LoomMenu>(player, level, pos, "container.loom"); }
 	void openCartographyTable(Player& player, Level& level, const BlockPos& pos) {
 		openWorkstation<CartographyTableMenu>(player, level, pos, "container.cartography_table");
 	}

@@ -2,6 +2,8 @@
 #include "LevelFixture.hpp"
 #include "Test.hpp"
 #include "player.hpp"
+#include "world/blockentity/StorageEntities.hpp"
+#include "world/blocks/Containers.hpp"
 #include "world/inventory/Menu.hpp"
 #include "world/inventory/WorkstationMenus.hpp"
 #include "world/item/Components.hpp"
@@ -254,4 +256,63 @@ TEST(smithing_and_grindstone_menus) {
 	CHECK(left.size() == 1 && left[0].first == vanishing);
 	grindstone->clicked(2, 0, ClickType::QuickMove);
 	CHECK(grindstone->slots()[0].item().isEmpty());
+}
+
+// The loom: a banner and a dye offer the patterns needing no item (one picked by the button), a pattern item offers its
+// own (picked at once); the result has one more layer, taking it uses the banner and the dye but not the pattern item
+TEST(loom_menu) {
+	LevelFixture f;
+	auto		 player = std::make_shared<Player>("Bob", PlayerState::Play, -1, f.server);
+	player->setPosition(0.5, Y, 0.5);
+	player->setGameMode(GameMode::Survival);
+	f.addPlayer(player);
+	f.set(1, Y, 0, "minecraft:loom[facing=north]");
+	Menus::openLoom(*player, *f.level, {1, Y, 0});
+	auto* menu = dynamic_cast<LoomMenu*>(&Menus::current(*player, *f.level));
+	CHECK(menu);
+	if (!menu) return;
+	player->inventory().set(PlayerInventory::HOTBAR + 0, ItemStack(f.item("minecraft:white_banner"), 1));
+	player->inventory().set(PlayerInventory::HOTBAR + 1, ItemStack(f.item("minecraft:red_dye"), 2));
+	player->inventory().set(PlayerInventory::HOTBAR + 2, ItemStack(f.item("minecraft:flower_banner_pattern"), 1));
+	menu->clicked(31, 0, ClickType::QuickMove);
+	menu->clicked(32, 0, ClickType::QuickMove);
+	CHECK(menu->slots()[0].hasItem() && menu->slots()[1].hasItem());
+	CHECK(!menu->slots()[3].hasItem()); // Nothing picked yet
+	CHECK_EQ(menu->selectedPattern(), -1);
+	CHECK(menu->selectablePatterns(ItemStack()).size() > 10);
+	CHECK(menu->clickMenuButton(2));
+	CHECK(menu->slots()[3].item().item == f.item("minecraft:white_banner"));
+	CHECK(Components::get(menu->slots()[3].item(), f.data, "minecraft:banner_patterns").has_value());
+	// The flower pattern item: one pattern, picked at once
+	menu->clicked(33, 0, ClickType::QuickMove);
+	CHECK(menu->slots()[2].hasItem());
+	CHECK_EQ(menu->selectedPattern(), 0);
+	int flower = f.data.getSyncedId("minecraft:banner_pattern", "minecraft:flower");
+	auto value = Components::get(menu->slots()[3].item(), f.data, "minecraft:banner_patterns");
+	CHECK(value && value->size() == 3 && (*value)[0] == 1 && (*value)[1] == flower + 1 && (*value)[2] == 14);
+	menu->clicked(3, 0, ClickType::QuickMove);
+	CHECK(!menu->slots()[0].hasItem());
+	CHECK_EQ(menu->slots()[1].item().count, 1);
+	CHECK(menu->slots()[2].hasItem()); // The pattern item stays
+	CHECK(!menu->slots()[3].hasItem());
+
+	// The banner placed keeps its patterns (its block entity), and gives them back to the item dropped
+	ItemStack banner;
+	for (int slot = 9; slot < PlayerInventory::SIZE; slot++) {
+		if (player->inventory().get(slot).item == f.item("minecraft:white_banner")) banner = player->inventory().get(slot);
+	}
+	CHECK(!banner.isEmpty());
+	f.set(3, Y, 0, "minecraft:white_banner[rotation=0]");
+	auto* entity = f.level->getBlockEntity<BannerBlockEntity>({3, Y, 0});
+	CHECK(entity);
+	if (!entity) return;
+	ContainerItems::apply(*entity, banner, f.data);
+	CHECK(entity->patterns == *value);
+	ItemStack dropped(f.item("minecraft:white_banner"), 1);
+	ContainerItems::collect(*entity, dropped, f.data);
+	CHECK(dropped.sameItemSameComponents(banner));
+	std::vector<uint8_t> tag;
+	entity->writeUpdateTag(tag);
+	std::string text(tag.begin(), tag.end());
+	CHECK(text.find("patterns") != std::string::npos && text.find("minecraft:flower") != std::string::npos);
 }

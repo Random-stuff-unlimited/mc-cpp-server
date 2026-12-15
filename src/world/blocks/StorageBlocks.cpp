@@ -439,6 +439,13 @@ namespace StorageItems {
 			setContainer(stack, gameData, shelf->items());
 			return true;
 		}
+		if (auto* banner = dynamic_cast<const BannerBlockEntity*>(&entity)) {
+			if (!banner->patterns.empty() && banner->patterns != std::vector<uint8_t>{0}) {
+				Components::set(stack, gameData, "minecraft:banner_patterns", banner->patterns);
+			}
+			if (!banner->customName.empty()) Components::set(stack, gameData, "minecraft:custom_name", banner->customName);
+			return true;
+		}
 		if (auto* pot = dynamic_cast<const DecoratedPotBlockEntity*>(&entity)) {
 			if (pot->decorations != std::array<int, 4>{0, 0, 0, 0}) {
 				Components::set(stack, gameData, "minecraft:pot_decorations", Components::encodePotDecorations(pot->orderedDecorations(gameData)));
@@ -456,6 +463,13 @@ namespace StorageItems {
 		}
 		if (auto* shelf = dynamic_cast<ShelfBlockEntity*>(&entity)) {
 			copyInto(containerOf(stack, gameData), shelf->items());
+			return true;
+		}
+		if (auto* banner = dynamic_cast<BannerBlockEntity*>(&entity)) {
+			// BannerBlockEntity.applyImplicitComponents
+			banner->gameData   = &gameData;
+			banner->patterns   = Components::get(stack, gameData, "minecraft:banner_patterns").value_or(std::vector<uint8_t>{});
+			banner->customName = Components::get(stack, gameData, "minecraft:custom_name").value_or(std::vector<uint8_t>{});
 			return true;
 		}
 		if (auto* pot = dynamic_cast<DecoratedPotBlockEntity*>(&entity)) {

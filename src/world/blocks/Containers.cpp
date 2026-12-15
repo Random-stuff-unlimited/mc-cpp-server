@@ -319,6 +319,11 @@ bool StonecutterBlock::useWithoutItem(Level& level, const BlockPos& pos, int, Pl
 	return true;
 }
 
+bool LoomBlock::useWithoutItem(Level& level, const BlockPos& pos, int, Player& player) const {
+	Menus::openLoom(player, level, pos);
+	return true;
+}
+
 bool CartographyTableBlock::useWithoutItem(Level& level, const BlockPos& pos, int, Player& player) const {
 	Menus::openCartographyTable(player, level, pos);
 	return true;

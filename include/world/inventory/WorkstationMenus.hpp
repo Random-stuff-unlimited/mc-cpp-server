@@ -113,7 +113,42 @@ class CartographyTableMenu : public Menu {
 	void setupResult();
 };
 
+// LoomMenu: a banner, a dye and maybe a banner pattern item; the button clicked picks one of the patterns they allow
+// (data slot 0: its index, -1 for none), the result is the banner with one more layer (6 at most)
+class LoomMenu : public Menu {
+  public:
+	LoomMenu(Level& level, Player& player, PlayerInventory& inventory, int containerId, const BlockPos& pos);
+
+	ItemStack quickMoveStack(int slot) override;
+	bool	  stillValid() override;
+	void	  removed() override;
+	void	  onTake(Slot& slot, const ItemStack& stack) override;
+	bool	  clickMenuButton(int id) override;
+	int		  selectedPattern() const { return _selected; }
+	// getSelectablePatterns: the minecraft:banner_pattern ids a pattern item (or none) allows, in the tag's order
+	std::vector<int> selectablePatterns(const ItemStack& patternItem) const;
+
+  protected:
+	int dataSlot(int index) const override { return index == 0 ? _selected : 0; }
+
+  private:
+	PlayerContainer	 _inventory;
+	SimpleContainer	 _inputs{3};
+	ResultContainer	 _result;
+	BlockPos		 _pos;
+	std::vector<int> _patterns;
+	int				 _selected	= -1;
+	int64_t			 _lastSound = -1;
+
+	void slotsChanged();
+	void setupResult(int pattern);
+	bool isBanner(const ItemStack& stack) const;
+	int	 dyeColor(const ItemStack& stack) const; // DyeColor id of a dye item, -1 if it isn't one
+	bool isPatternItem(const ItemStack& stack) const;
+};
+
 namespace Menus {
+	void openLoom(Player& player, Level& level, const BlockPos& pos);
 	void openCartographyTable(Player& player, Level& level, const BlockPos& pos);
 	void openStonecutter(Player& player, Level& level, const BlockPos& pos);
 	void openSmithing(Player& player, Level& level, const BlockPos& pos);

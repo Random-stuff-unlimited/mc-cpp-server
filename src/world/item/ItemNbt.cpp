@@ -183,6 +183,7 @@ namespace {
 				{"minecraft:block_state", Kind::Special},
 				{"minecraft:potion_contents", Kind::Special},
 				{"minecraft:suspicious_stew_effects", Kind::Special},
+				{"minecraft:banner_patterns", Kind::Special},
 				{"minecraft:container", Kind::Special},
 				{"minecraft:bundle_contents", Kind::Special},
 		};
@@ -262,6 +263,20 @@ namespace {
 				if (in.varint() != 0) throw std::runtime_error("custom effects"); // MobEffectInstance isn't converted
 				if (in.u8() != 0) contents["custom_name"] = nbt::TagString(in.string());
 				result = compoundTag(std::move(contents));
+			} else if (type == "minecraft:banner_patterns") {
+				// BannerPatternLayers.CODEC: [{pattern: "minecraft:flower", color: "red"}]
+				const GameData::Registry* patterns = syncedRegistry(gameData, "minecraft:banner_pattern");
+				if (!patterns) throw std::runtime_error("no banner pattern registry");
+				TagList layers;
+				for (int i = in.varint(); i > 0; i--) {
+					int pattern = in.varint() - 1;
+					if (pattern < 0) throw std::runtime_error("inline banner pattern");
+					TagCompound layer;
+					layer["pattern"] = nbt::TagString(patterns->entries.at(static_cast<size_t>(pattern)));
+					layer["color"]	 = nbt::TagString(DYE_COLORS.at(static_cast<size_t>(in.varint())));
+					layers.push_back(compoundTag(std::move(layer)));
+				}
+				result = listTag(std::move(layers));
 			} else if (type == "minecraft:suspicious_stew_effects") {
 				TagList effects;
 				for (int i = in.varint(); i > 0; i--) {
@@ -395,6 +410,19 @@ namespace {
 				out.varint(0);
 				out.u8(contents.contains("custom_name"));
 				if (contents.contains("custom_name")) out.string(stringOf(contents.at("custom_name")));
+			} else if (type == "minecraft:banner_patterns") {
+				std::vector<std::pair<int, int>> layers;
+				for (const Tag& element : listOf(tag).data) {
+					const TagCompound& layer = compoundOf(element);
+					int				   id	 = gameData.getSyncedId("minecraft:banner_pattern", withNamespace(stringOf(layer.at("pattern"))));
+					if (id < 0) continue; // A pattern this version doesn't have (or an inline one)
+					layers.emplace_back(id, indexOf(DYE_COLORS, stringOf(layer.at("color"))));
+				}
+				out.varint(static_cast<int32_t>(layers.size()));
+				for (auto [id, color] : layers) {
+					out.varint(id + 1);
+					out.varint(color);
+				}
 			} else if (type == "minecraft:suspicious_stew_effects") {
 				const TagList& effects = listOf(tag);
 				out.varint(static_cast<int32_t>(effects.size()));

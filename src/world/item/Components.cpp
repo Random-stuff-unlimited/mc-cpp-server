@@ -197,6 +197,12 @@ namespace {
 			if (in.boolean()) in.skip(4);  // Custom color
 			if (in.varint() != 0) throw std::runtime_error("custom effects");
 			if (in.boolean()) in.string(); // Custom name
+		} else if (type == "minecraft:banner_patterns") {
+			// BannerPatternLayers: per layer the pattern (registry id + 1, 0: inline, not read here) and the dye color
+			for (int i = in.varint(); i > 0; i--) {
+				if (in.varint() == 0) throw std::runtime_error("inline banner pattern");
+				in.varint();
+			}
 		} else if (type == "minecraft:suspicious_stew_effects") {
 			for (int i = in.varint(); i > 0; i--) {
 				in.varint(); // Effect

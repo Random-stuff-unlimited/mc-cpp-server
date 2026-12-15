@@ -153,6 +153,7 @@ std::unique_ptr<BlockEntity> createStorageBlockEntity(const std::string& type, c
 	if (type == "minecraft:lectern") return std::make_unique<LecternBlockEntity>(pos);
 	if (type == "minecraft:crafter") return std::make_unique<CrafterBlockEntity>(pos);
 	if (type == "minecraft:shelf") return std::make_unique<ShelfBlockEntity>(pos);
+	if (type == "minecraft:banner") return std::make_unique<BannerBlockEntity>(pos);
 	return nullptr;
 }
 
@@ -276,6 +277,64 @@ void DecoratedPotBlockEntity::writeUpdateTag(std::vector<uint8_t>& out) const {
 			stackFields(out, _item, *gameData);
 			out.push_back(0);
 		}
+	}
+	out.push_back(0);
+}
+
+// ===== Banner =====
+
+void BannerBlockEntity::save(BlockEntityWriter& out) const {
+	out.bytes(patterns);
+	out.bytes(customName);
+}
+
+void BannerBlockEntity::load(BlockEntityReader& in) {
+	gameData = &in.gameData;
+	if (in.rest().empty()) return; // Saved before banners had their block entity
+	patterns   = in.bytes();
+	customName = in.bytes();
+}
+
+// getUpdateTag: {patterns: [{pattern, color}], CustomName}
+void BannerBlockEntity::writeUpdateTag(std::vector<uint8_t>& out) const {
+	static const char* DYES[] = {"white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
+								 "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black"};
+	const GameData*	   gd	  = level() ? &level()->gameData() : gameData;
+	out.push_back(10);
+	std::vector<std::pair<std::string, int>> layers;
+	if (gd && !patterns.empty()) {
+		Buffer in(patterns);
+		try {
+			const GameData::Registry* registry = nullptr;
+			for (const GameData::Registry& r : gd->getSyncedRegistries()) {
+				if (r.name == "minecraft:banner_pattern") registry = &r;
+			}
+			for (int i = in.readVarInt(); i > 0 && registry; i--) {
+				int pattern = in.readVarInt() - 1;
+				int color	= in.readVarInt();
+				if (pattern >= 0 && pattern < static_cast<int>(registry->entries.size()) && color >= 0 && color < 16) {
+					layers.emplace_back(registry->entries[static_cast<size_t>(pattern)], color);
+				}
+			}
+		} catch (const std::exception&) {
+		}
+	}
+	if (!layers.empty()) {
+		name(out, 9, "patterns");
+		out.push_back(10);
+		i32(out, static_cast<int32_t>(layers.size()));
+		for (const auto& [pattern, color] : layers) {
+			name(out, 8, "pattern");
+			stringPayload(out, pattern);
+			name(out, 8, "color");
+			stringPayload(out, DYES[color]);
+			out.push_back(0);
+		}
+	}
+	if (!customName.empty()) {
+		// The name's own tag type, then its payload
+		name(out, customName[0], "CustomName");
+		out.insert(out.end(), customName.begin() + 1, customName.end());
 	}
 	out.push_back(0);
 }
