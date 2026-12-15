@@ -1,3 +1,4 @@
+#include "world/advancements/CriteriaTriggers.hpp"
 #include "world/Stats.hpp"
 #include "world/inventory/ProcessingMenus.hpp"
 
@@ -232,6 +233,14 @@ BrewingStandMenu::BrewingStandMenu(Level& level, Player& player, PlayerInventory
 bool BrewingStandMenu::isPotionSlotItem(const ItemStack& stack) const {
 	return isItem(_gameData, stack, "minecraft:potion") || isItem(_gameData, stack, "minecraft:splash_potion") ||
 		   isItem(_gameData, stack, "minecraft:lingering_potion") || isItem(_gameData, stack, "minecraft:glass_bottle");
+}
+
+void BrewingStandMenu::onTake(Slot& slot, const ItemStack& stack) {
+	if (slot.index < 3) {
+		int potion = _level.potionBrewing().potionOf(stack);
+		if (potion >= 0) CriteriaTriggers::brewedPotion(_player, _gameData.getStaticName("minecraft:potion", potion));
+	}
+	Menu::onTake(slot, stack);
 }
 
 bool BrewingStandMenu::isFuelSlotItem(const ItemStack& stack) const {

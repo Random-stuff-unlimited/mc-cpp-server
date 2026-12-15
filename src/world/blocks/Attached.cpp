@@ -1,3 +1,4 @@
+#include "world/advancements/CriteriaTriggers.hpp"
 #include "world/blocks/Attached.hpp"
 
 #include "PacketIds.hpp"
@@ -288,6 +289,7 @@ bool BedBlock::useWithoutItem(Level& level, const BlockPos& clicked, int clicked
 	survival.sleepTimer		= 0;
 	survival.sleepingPos	= pos;
 	Stats::custom(player, level.gameData(), "minecraft:sleep_in_bed"); // ServerPlayer.startSleepInBed
+	CriteriaTriggers::sleptInBed(player);
 	Survival::setPose(player, Pose::Sleeping);
 	player.setPosition(pos.x + 0.5, pos.y + 0.6875, pos.z + 0.5);
 	player.setOnGround(true);

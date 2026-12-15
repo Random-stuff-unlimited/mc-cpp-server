@@ -1,3 +1,4 @@
+#include "world/advancements/CriteriaTriggers.hpp"
 #include "world/Stats.hpp"
 #include "world/inventory/MerchantMenu.hpp"
 
@@ -59,6 +60,7 @@ void MerchantMenu::onTake(Slot& slot, const ItemStack& stack) {
 	if (offer.take(a, b, _gameData)) {
 		Stats::crafted(_player, stack, stack.count);
 		Stats::custom(_player, _gameData, "minecraft:traded_with_villager");
+		CriteriaTriggers::villagerTrade(_player, *trader, stack);
 		trader->notifyTrade(offer);
 		_payments.item(0) = a;
 		_payments.item(1) = b;

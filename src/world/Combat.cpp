@@ -1,3 +1,4 @@
+#include "world/advancements/CriteriaTriggers.hpp"
 #include "world/Stats.hpp"
 #include "world/Combat.hpp"
 
@@ -154,6 +155,9 @@ namespace {
 
 	void die(Server& server, Player& victim, const Combat::DamageSource& source) {
 		PlayerTracker& tracker = server.getPlayerTracker();
+		// entity_killed_player, and the killer's player_killed_entity when it is a player
+		CriteriaTriggers::entityKilledPlayer(victim, source.causing, source);
+		if (Player* killer = source.attackerPlayer(); killer && killer != &victim) CriteriaTriggers::playerKilledEntity(*killer, victim, source);
 		int			   id	   = victim.getPlayerID();
 
 		// Others see the body fall: health 0 in the entity data, then the death event

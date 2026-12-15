@@ -1,3 +1,4 @@
+#include "world/advancements/CriteriaTriggers.hpp"
 #include "world/item/Enchantments.hpp"
 #include "world/entity/LightningBolt.hpp"
 #include "world/inventory/HorseMenu.hpp"
@@ -167,6 +168,7 @@ void AbstractHorse::makeMad() {
 void AbstractHorse::tameWithName(Player& player) {
 	_owner = EntityRef(player);
 	setTamed(true);
+	CriteriaTriggers::tameAnimal(player, *this);
 	broadcastEntityEvent(EVENT_TAMING_SUCCEEDED);
 }
 

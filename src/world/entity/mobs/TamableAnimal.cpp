@@ -1,3 +1,4 @@
+#include "world/advancements/CriteriaTriggers.hpp"
 #include "world/entity/mobs/TamableAnimal.hpp"
 
 #include "network/buffer.hpp"
@@ -52,6 +53,7 @@ void TamableAnimal::setOwnerReference(const EntityRef& owner) {
 void TamableAnimal::tame(Player& player) {
 	setTame(true, true);
 	setOwnerReference(EntityRef(player));
+	CriteriaTriggers::tameAnimal(player, *this);
 }
 
 bool TamableAnimal::canAttack(Actor& target) { return isOwnedBy(target) ? false : Animal::canAttack(target); }

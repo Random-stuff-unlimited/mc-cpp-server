@@ -1,3 +1,5 @@
+#include "world/entity/Actor.hpp"
+#include "world/advancements/CriteriaTriggers.hpp"
 #include "world/blockentity/BeaconBlockEntity.hpp"
 
 #include "data/GameData.hpp"
@@ -82,6 +84,11 @@ void BeaconBlockEntity::tick(Level& level) {
 	_levels		= _beam ? pyramidLevels(level, pos()) : 0;
 	if (before == 0 && _levels > 0) {
 		level.playSound(nullptr, pos(), "minecraft:block.beacon.activate", Level::SoundSource::Blocks);
+		// construct_beacon: the players around (10 blocks aside, from 4 below to 5 above)
+		AABB around{pos().x - 10.0, pos().y - 4.0 - 5.0, pos().z - 10.0, pos().x + 11.0, pos().y + 1.0 + 5.0, pos().z + 11.0};
+		for (Actor* actor : level.actorsIn(around)) {
+			if (Player* player = actor->asPlayer()) CriteriaTriggers::constructBeacon(*player, _levels);
+		}
 	} else if (before > 0 && _levels == 0) {
 		level.playSound(nullptr, pos(), "minecraft:block.beacon.deactivate", Level::SoundSource::Blocks);
 	}

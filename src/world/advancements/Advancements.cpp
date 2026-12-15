@@ -10,6 +10,7 @@
 #include "player.hpp"
 #include "world/Level.hpp"
 #include "world/Xp.hpp"
+#include "world/advancements/Predicates.hpp"
 #include "world/item/Recipes.hpp"
 
 #include <algorithm>
@@ -676,9 +677,10 @@ namespace Advancements {
 			auto			   it			 = state.progress.find(index);
 			if (it != state.progress.end() && it->second.count(criterionName)) continue;
 			if (isDone(advancement, index, state)) continue;
-			// The player's own conditions ("player": entity predicates) aren't checked yet: such criteria wait
-			if (advancement.criteria[criterion].conditions.contains("player")) continue;
-			if (matches(advancement.criteria[criterion].conditions)) passed.emplace_back(index, criterion);
+			const nlohmann::json& conditions = advancement.criteria[criterion].conditions;
+			// The player's own conditions (ContextAwarePredicate "player"), then the trigger's
+			if (conditions.contains("player") && (!player.level() || !Predicates::entity(conditions["player"], *player.level(), &player))) continue;
+			if (matches(conditions)) passed.emplace_back(index, criterion);
 		}
 		// Awarded after the loop: a reward may trigger again
 		for (const auto& [index, criterion] : passed) award(player, index, tree.all()[index].criteria[criterion].name);
@@ -695,7 +697,8 @@ namespace Advancements {
 			const Advancement::Criterion& criterion	  = advancement.criteria[key.second];
 			auto						  it		  = state.progress.find(key.first);
 			if (it != state.progress.end() && it->second.count(criterion.name)) return;
-			if (isDone(advancement, key.first, state) || criterion.conditions.contains("player") || criterion.conditions.contains("slots")) return;
+			if (isDone(advancement, key.first, state) || criterion.conditions.contains("slots")) return;
+			if (criterion.conditions.contains("player") && (!player.level() || !Predicates::entity(criterion.conditions["player"], *player.level(), &player))) return;
 			// InventoryChangeTrigger.TriggerInstance.matches: one predicate for the stack that changed, several for the
 			// whole inventory
 			const std::vector<ItemPredicate>& predicates = tree.inventoryItems(key.first, key.second);

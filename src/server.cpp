@@ -1,3 +1,4 @@
+#include "world/advancements/CriteriaTriggers.hpp"
 #include "world/advancements/Advancements.hpp"
 #include "ConsoleInput.hpp"
 #include "config.hpp"
@@ -289,6 +290,7 @@ void Server::tick(bool worldRuns) {
 			Menus::tick(*player, *player->level());
 			// PlayerAdvancements: the tick trigger, then what changed to the client
 			Advancements::trigger(*player, "minecraft:tick", [](const nlohmann::json&) { return true; });
+			if (player->survival().tickCount % 20 == 0) CriteriaTriggers::location(*player);
 			Advancements::flush(*player);
 		}
 	}
@@ -486,6 +488,7 @@ void Server::changeDimension(Player& player, Level& destination, double x, doubl
 	if (!origin || origin == &destination || player.isDisconnected()) return;
 	std::shared_ptr<Player> self = player.shared_from_this();
 	if (player.survival().sleeping) wakeUp(player);
+	std::string from = origin->dimensionName();
 
 	// Respawn into the new dimension, keeping the attributes and entity data (ClientboundRespawnPacket, KEEP_ALL_DATA)
 	Buffer respawn;
@@ -516,6 +519,7 @@ void Server::changeDimension(Player& player, Level& destination, double x, doubl
 	int viewDistance = player.getChunkStreamer() ? player.getChunkStreamer()->viewDistance() : _config.getViewDistance();
 	if (ChunkStreamer* streamer = player.getChunkStreamer()) streamer->start(x, z, viewDistance);
 	_playerTracker.respawn(&player);
+	CriteriaTriggers::changedDimension(player, from, destination.dimensionName()); // ServerPlayer.triggerDimensionChangeTriggers
 }
 
 void Server::runGameHandler(Packet* packet, void (*handler)(Packet*, Server&)) {

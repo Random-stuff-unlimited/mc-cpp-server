@@ -1,3 +1,4 @@
+#include "world/advancements/CriteriaTriggers.hpp"
 #include "world/entity/LivingEntity.hpp"
 #include "world/entity/Entity.hpp"
 
@@ -573,6 +574,7 @@ bool Entity::startRiding(Player& player) {
 	player.setVehicleId(_id);
 	broadcastPassengers(_level, *this);
 	positionRider();
+	CriteriaTriggers::startedRiding(player);
 	return true;
 }
 

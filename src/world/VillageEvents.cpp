@@ -1,3 +1,4 @@
+#include "world/advancements/CriteriaTriggers.hpp"
 #include <algorithm>
 #include <fstream>
 #include "logger.hpp"
@@ -392,7 +393,7 @@ void CarvedPumpkinBehavior::onPlace(Level& level, const BlockPos& pos, int, int 
 	// Snow golem: two snow blocks
 	if (name(b1) == "minecraft:snow_block" && name(b2) == "minecraft:snow_block") {
 		clear({pos, b1, b2});
-		spawn("minecraft:snow_golem", b2);
+		if (Mob* golem = spawn("minecraft:snow_golem", b2)) CriteriaTriggers::summonedNear(level, *golem, 5.0);
 		return;
 	}
 	// Iron golem: a T of iron blocks (arms along x or z, nothing under them)
@@ -403,7 +404,10 @@ void CarvedPumpkinBehavior::onPlace(Level& level, const BlockPos& pos, int, int 
 			if (name(left) != "minecraft:iron_block" || name(right) != "minecraft:iron_block") continue;
 			if (!airAt(left.below()) || !airAt(right.below())) continue;
 			clear({pos, b1, b2, left, right});
-			if (auto* golem = dynamic_cast<IronGolem*>(spawn("minecraft:iron_golem", b2))) golem->setPlayerCreated(true);
+			if (auto* golem = dynamic_cast<IronGolem*>(spawn("minecraft:iron_golem", b2))) {
+				golem->setPlayerCreated(true);
+				CriteriaTriggers::summonedNear(level, *golem, 5.0);
+			}
 			return;
 		}
 	}

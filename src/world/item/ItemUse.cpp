@@ -1,3 +1,5 @@
+#include "world/Stats.hpp"
+#include "world/advancements/CriteriaTriggers.hpp"
 #include "Commands.hpp"
 #include "commands/CommandSupport.hpp"
 #include "world/entity/AreaEffectCloud.hpp"
@@ -339,6 +341,7 @@ namespace {
 			ItemStack	filled = pickupBlock(level, hit.pos, sound);
 			if (filled.isEmpty()) return {Result::Fail, {}};
 			playerSound(level, player, sound, 1.0F, 1.0F);
+			CriteriaTriggers::filledBucket(player, filled);
 			return {Result::Success, createFilledResult(level, player, stack, std::move(filled))};
 		}
 		int		 block	= level.blocks().blockOf(level.getBlockState(hit.pos));
@@ -473,6 +476,9 @@ namespace {
 			playerSound(level, player, "minecraft:item.spyglass.stop_using", 1.0F, 1.0F);
 		} else if (props && props->consumable) {
 			stack = onConsume(level, player, std::move(stack), *props);
+			// Consumable.onConsume: Stats.ITEM_USED and the consume_item trigger
+			player.stats().award(PlayerStats::Used, before.item, 1);
+			CriteriaTriggers::consumeItem(player, before);
 			if (props->useCooldownSeconds > 0.0F) ItemUse::addCooldown(level, player, before, static_cast<int>(props->useCooldownSeconds * 20.0F));
 			// OminousBottleItem: Bad Omen for 100 minutes, its level from the bottle's amplifier
 			if (itemName(gd, before) == "minecraft:ominous_bottle") {

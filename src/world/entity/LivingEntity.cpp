@@ -1,3 +1,4 @@
+#include "world/advancements/CriteriaTriggers.hpp"
 #include "world/blocks/BlockSounds.hpp"
 #include "world/Stats.hpp"
 #include "world/entity/LivingEntity.hpp"
@@ -923,6 +924,7 @@ void LivingEntity::die(const Combat::DamageSource& source) {
 		_level.server().scoreboard().onKill(*killer);
 		Stats::custom(*killer, _level.gameData(), "minecraft:mob_kills");
 		killer->stats().award(PlayerStats::Killed, typeId(), 1);
+		CriteriaTriggers::playerKilledEntity(*killer, *this, source);
 	}
 	dropAllDeathLoot(source);
 	broadcastEntityEvent(EVENT_DEATH);

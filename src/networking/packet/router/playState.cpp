@@ -1,3 +1,4 @@
+#include "world/advancements/CriteriaTriggers.hpp"
 #include "world/advancements/Advancements.hpp"
 #include "world/item/Recipes.hpp"
 #include "network/PluginChannels.hpp"
@@ -168,10 +169,12 @@ void handlePlayState(Packet* packet, Server& server) {
 			Entity* entity = server.levelOf(*player).entities().byId(entityId);
 			Mob*	mob	   = dynamic_cast<Mob*>(entity);
 			bool	used   = false;
+			ItemStack held = hand == 0 || hand == 1 ? player->getStackInHand(hand) : ItemStack();
 			if (player->getGameMode() != GameMode::Spectator && entity && entity->isAlive()) {
 				used = mob ? (mob->handleLeashInteraction(*player, hand) || mob->mobInteract(*player, hand)) : entity->interact(*player, hand); // Boats, minecarts
 			}
 			if (used) {
+				CriteriaTriggers::playerInteractedWithEntity(*player, held, *entity); // The item as it was before
 				Buffer animation;
 				animation.writeVarInt(player->getPlayerID());
 				animation.writeUByte(hand == 0 ? ANIMATE_SWING_MAIN_HAND : ANIMATE_SWING_OFF_HAND);

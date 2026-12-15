@@ -1,3 +1,5 @@
+#include "network/server.hpp"
+#include "world/advancements/CriteriaTriggers.hpp"
 #include "world/entity/mobs/Zombie.hpp"
 #include "world/entity/mobs/Villagers.hpp"
 
@@ -467,6 +469,10 @@ void ZombieVillager::finishConversion() {
 			if (!offers.empty()) cured->offers() = offers;
 		}
 		villager.addEffect(MobEffects::Instance(MobEffects::Nausea, 200, 0));
+		// The player that cured it: cured_zombie_villager
+		for (const auto& player : level.server().getGamePlayers()) {
+			if (player->getUUID() == _conversionStarter && player->level() == &level) CriteriaTriggers::curedZombieVillager(*player, *this, villager);
+		}
 	});
 	level.levelEvent(nullptr, LEVEL_EVENT_ZOMBIE_VILLAGER_CURED, pos, 0);
 }

@@ -847,7 +847,7 @@ void Fox::spawnChildFromBreeding(Animal& partner) {
 		if (mine.isSet()) kit->addTrusted(mine);
 		if (theirs.isSet() && !(mine.isSet() && mine.uuid == theirs.uuid)) kit->addTrusted(theirs);
 	}
-	awardBreeding(partner);
+	awardBreeding(partner, child.get());
 	setAge(PARENT_AGE_AFTER_BREEDING);
 	partner.setAge(PARENT_AGE_AFTER_BREEDING);
 	resetLove();

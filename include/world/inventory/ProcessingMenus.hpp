@@ -45,6 +45,8 @@ class BrewingStandMenu : public Menu {
   public:
 	BrewingStandMenu(Level& level, Player& player, PlayerInventory& inventory, int containerId, std::shared_ptr<BrewingStandBlockEntity> stand);
 	ItemStack quickMoveStack(int slot) override;
+	// PotionSlot.onTake: brewed_potion
+	void	  onTake(Slot& slot, const ItemStack& stack) override;
 	bool	  stillValid() override { return _stand->stillValid(_player); }
 
   protected:

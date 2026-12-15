@@ -1,3 +1,4 @@
+#include "world/advancements/CriteriaTriggers.hpp"
 #include "world/entity/mobs/Animal.hpp"
 
 #include "PacketIds.hpp"
@@ -183,7 +184,7 @@ void Animal::spawnChildFromBreeding(Animal& partner) {
 	child->setBaby(true);
 	child->snapTo(_position, 0.0F, 0.0F);
 	// finalizeSpawnChildFromBreeding: the love cause's animals_bred, then 1 to 7 experience
-	awardBreeding(partner);
+	awardBreeding(partner, child.get());
 	setAge(PARENT_AGE_AFTER_BREEDING);
 	partner.setAge(PARENT_AGE_AFTER_BREEDING);
 	resetLove();
@@ -195,12 +196,13 @@ void Animal::spawnChildFromBreeding(Animal& partner) {
 }
 
 // finalizeSpawnChildFromBreeding: Stats.ANIMALS_BRED to the player that fed this one (else the partner's)
-void Animal::awardBreeding(Animal& partner) {
+void Animal::awardBreeding(Animal& partner, Actor* child) {
 	const EntityRef& cause = _loveCause.isSet() ? _loveCause : partner.loveCause();
 	if (!cause.isSet()) return;
 	for (const auto& player : _level.server().getGamePlayers()) {
 		if (player->uuid() == cause.uuid) {
 			Stats::custom(*player, _level.gameData(), "minecraft:animals_bred");
+			CriteriaTriggers::bredAnimals(*player, *this, partner, child);
 			return;
 		}
 	}

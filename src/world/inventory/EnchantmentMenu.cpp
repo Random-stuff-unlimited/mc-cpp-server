@@ -1,3 +1,4 @@
+#include "world/advancements/CriteriaTriggers.hpp"
 #include "world/inventory/EnchantmentMenu.hpp"
 
 #include "lib/JavaRandom.hpp"
@@ -166,6 +167,7 @@ bool EnchantmentMenu::clickMenuButton(int id) {
 	}
 	Enchantments::set(_gameData, item, current);
 	Stats::custom(_player, _gameData, "minecraft:enchant_item"); // Player.onEnchantmentPerformed
+	CriteriaTriggers::enchantedItem(_player, item, cost);
 
 	// The lapis (not in creative), then the offers roll again with the new seed
 	if (!creative) {

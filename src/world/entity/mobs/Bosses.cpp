@@ -1,3 +1,4 @@
+#include "world/advancements/CriteriaTriggers.hpp"
 #include "world/entity/AreaEffectCloud.hpp"
 #include "world/entity/mobs/Bosses.hpp"
 
@@ -712,6 +713,7 @@ void WitherSkullBehavior::onPlace(Level& level, const BlockPos& pos, int, int, b
 				wither->setYRotPublic(axis == 0 ? 0.0F : 90.0F);
 				wither->setYBodyRot(axis == 0 ? 0.0F : 90.0F);
 				wither->makeInvulnerable();
+				CriteriaTriggers::summonedNear(level, *wither, 50.0);
 			}
 			return;
 		}

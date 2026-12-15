@@ -138,7 +138,11 @@ Les 85 types de mobs vanilla ont leur classe et leur IA (`src/world/entity/mobs`
 - [x] Panneaux éditables (et suspendus) : pose sol/mur/plafond, `SIGN_UPDATE`, `OPEN_SIGN_EDITOR`, teintures, encre lumineuse, cire
 - [x] Livres : `EDIT_BOOK` (édition, signature → livre écrit), `OPEN_BOOK`
 - [x] Recettes : `UPDATE_RECIPES` (le client connaît les recettes déverrouillées) ; tailleur de pierre, table de forge (netherite, garnitures) et meule
-- [ ] Advancements : `UPDATE_ADVANCEMENTS`, `SELECT_ADVANCEMENTS_TAB`, déclencheurs de critères
+- [x] Advancements : `UPDATE_ADVANCEMENTS`, `SEEN_ADVANCEMENTS`, `advancements/<uuid>.json`, récompenses (XP, recettes),
+      annonces dans le chat, `/advancement`, `/recipe` ; prédicats (entité, lieu, bloc, outil, source de dégâts) et
+      déclencheurs : inventaire, lieu, tick, kills, reproduction, apprivoisement, monture, dimension, consommation,
+      pose / utilisation sur un bloc, fabrication, seau, enchantement, échange, balise, alchimie, golems, wither
+- [ ] Advancements : déclencheurs restants (totem, foudre, héros du village, effets, structures, composants d'objets)
 - [x] Statistiques : `AWARD_STATS` (écran Statistiques), `stats/<uuid>.json`, temps de jeu, distances, sauts, morts,
       kills, blocs minés, objets ramassés/jetés/posés, mobs tués / tué par
 - [x] Statistiques : objets fabriqués, outils utilisés/cassés (usure des outils et armes), dégâts infligés/subis,

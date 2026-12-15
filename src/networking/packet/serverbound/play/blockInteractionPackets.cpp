@@ -1,3 +1,4 @@
+#include "world/advancements/CriteriaTriggers.hpp"
 #include "world/entity/mobs/Piglins.hpp"
 #include "world/blocks/BlockSounds.hpp"
 #include "world/blocks/Signs.hpp"
@@ -328,6 +329,11 @@ void handleUseItemOnPacket(Packet& packet, Server& server) {
 		bool				 used	= result == UseResult::Success || result == UseResult::Consume;
 		if (!used && result == UseResult::TryWithEmptyHand && hand == 0) used = behavior.useWithoutItemAt(level, hit, state, player, blockHit);
 		if (used) {
+			// item_used_on_block: an item the block used (a disc, a bucket into a cauldron...)
+			if (result == UseResult::Success || result == UseResult::Consume) {
+				const ItemStack& held = player.getStackInHand(hand);
+				if (!held.isEmpty()) CriteriaTriggers::itemUsedOnBlock(player, hit, held);
+			}
 			bool menuOpened = player.openMenuSlot() && player.openMenuSlot().get() != menuBefore;
 			Stats::blockUsed(player, gameData, level.blocks().blockOf(state), menuOpened);
 			// Opening a chest, barrel... piglins guard: the ones that see it get angry
@@ -351,7 +357,9 @@ void handleUseItemOnPacket(Packet& packet, Server& server) {
 	// Item.useOn: flint and steel, fire charges, ender eyes... (adventure mode can't use items on blocks)
 	if (player.getGameMode() != GameMode::Adventure && item != 0) {
 		BlockHit blockHit{hit, static_cast<Direction>(face), x + cursorX, y + static_cast<double>(cursorY), z + static_cast<double>(cursorZ)};
+		ItemStack before = player.getStackInHand(hand);
 		if (ItemUse::useOn(level, player, hand, blockHit) != ItemUse::Result::Pass) {
+			CriteriaTriggers::itemUsedOnBlock(player, hit, before);
 			player.acknowledgeBlockChanges(sequence);
 			return;
 		}
@@ -420,6 +428,7 @@ void handleUseItemOnPacket(Packet& packet, Server& server) {
 		// BlockItem.place: the place sound for the others (the placer's client played it)
 		level.playSound(&player, target, BlockSounds::sound(gameData, level.blocks().blockOf(state), "place"), Level::SoundSource::Blocks, 1.0F, 0.8F);
 		Signs::afterPlaced(level, player, target); // A new sign opens its editor
+		CriteriaTriggers::placedBlock(player, target, player.getStackInHand(hand)); // BlockItem.place
 	}
 	// One item used, except with infinite materials (Stats.ITEM_USED)
 	player.stats().award(PlayerStats::Used, item, 1);

@@ -1,3 +1,4 @@
+#include "world/advancements/CriteriaTriggers.hpp"
 #include "world/advancements/Advancements.hpp"
 #include "world/inventory/Menu.hpp"
 #include "world/blockentity/StorageEntities.hpp"
@@ -383,6 +384,11 @@ void Menu::takeCraftingResult(Container& grid, int width) {
 	// ResultSlot.getRemainingItems: the recipe's, or every item left as it is if none matches anymore
 	const Recipe*		   recipe	 = _level.recipes().getRecipeFor(RecipeType::Crafting, input);
 	std::vector<ItemStack> remaining = recipe ? recipe->remainingItems(input, _gameData) : input.items;
+	// ResultContainer.awardUsedRecipes: recipe_crafted, and the recipe learned
+	if (recipe) {
+		CriteriaTriggers::recipeCrafted(_player, recipe->id, input.items);
+		Advancements::addRecipes(_player, {recipe->id});
+	}
 	for (int y = 0; y < input.height; y++) {
 		for (int x = 0; x < input.width; x++) {
 			int		  cell		= x + positioned.left + (y + positioned.top) * width;
